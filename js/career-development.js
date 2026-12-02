@@ -15,7 +15,7 @@ export function playerDevelopment(career, player) {
   const saved = career.development?.players?.[player.id];
   const baseOvr = saved?.baseOvr ?? player.ovr;
   return {xp:0, baseOvr, potential:Math.min(99,Math.max(player.ovr,baseOvr+(age!==null&&age<=23?18:age!==null&&age<=28?9:4))),
-    formLoss:0, badStreak:0, formRecovery:0, lastRating:null, injury:0, appearances:0, goals:0, potentialSessions:0, lastTraining:-1, ...saved, age};
+    formLoss:0, badStreak:0, goodStreak:0, formRecovery:0, lastRating:null, injury:0, appearances:0, goals:0, potentialSessions:0, lastTraining:-1, ...saved, age};
 }
 export const developmentThreshold = ovr => 240 + Math.max(0,ovr-60)*8;
 export const playerInjured = (career,id) => (career.development?.players?.[id]?.injury??0)>0;
@@ -85,6 +85,7 @@ export function progressCareerPlayers(career,match,team,canInjure=()=>false) {
     next.appearances++;next.goals+=goals.get(player.id)??0;
     const rating=careerPerformance(match,team,entries.get(player.id));
     next.lastRating=rating;
+    next.goodStreak=rating>=7?state.goodStreak+1:0;
     let current=player;
     if(rating<6){
       next.badStreak++;next.formRecovery=0;

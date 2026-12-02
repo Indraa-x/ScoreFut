@@ -126,13 +126,13 @@ export function careerCalendarMonth(career,input={}) {
     previous:iso(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7))-2,1)).slice(0,7),nextMonth:nextMonth.slice(0,7),
     firstMonth,lastMonth};
 }
-export function advanceCareerCalendar(career,target) {
+export function advanceCareerCalendar(career,target,{playMatches=true}={}) {
   const range=careerCalendarRange(career),today=careerCalendarToday(career);
   if(!calendarValidDay(target)||target<range.start||target>range.end)throw Error('Escolha uma data desta temporada.');
   if(target<=today)return career;
   if(careerCalendarPending(career))throw Error('Conclua a partida em andamento antes de avançar o calendário.');
   let next=migrateCareerCalendar(career);
-  for(let count=0;count<64;count++){
+  for(let count=0;playMatches&&count<64;count++){
     const fixture=careerCalendarNext(next);
     if(!fixture||fixture.date>target)break;
     const before=next;

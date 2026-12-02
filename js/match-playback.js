@@ -9,7 +9,7 @@ import {penaltyProgress,advancePenaltyReplay,matchHasEnded,renderPenaltyMarks} f
 
 
 export function initMatchPlayback({ app, state, onFinish, onSave }) {
-  let frame = null, previousTime = null, observer = null, nodes = null, motion = null, motionKey = '', width = 0, height = 0, savedAt = 0;
+  let frame = null, previousTime = null, observer = null, nodes = null, motion = null, motionKey = '', motionResult = null, width = 0, height = 0, savedAt = 0;
   const stop = () => { if (frame !== null) cancelAnimationFrame(frame); frame = null; previousTime = null; };
   const position = (element, point) => {
     element.style.transform = `translate3d(${(point.x * width / 100).toFixed(2)}px,${(point.y * height / 100).toFixed(2)}px,0) translate(-50%,-50%)`;
@@ -19,6 +19,19 @@ export function initMatchPlayback({ app, state, onFinish, onSave }) {
     if (!nodes || !match || !motion) return;
     const scene = motion.at(state.matchMinute);
     nodes.players.forEach((element, index) => { element.classList.toggle('booked',match.result.events.some(e=>e.type==='yellow'&&e.team===motion.anchors[index].side&&e.player.id===motion.anchors[index].id&&e.minute<=state.matchMinute));element.classList.toggle('sent-off',playerSentOff(match.result,motion.anchors[index].side,motion.anchors[index].id,state.matchMinute)); if (scene.players[index]) position(element, scene.players[index]); });
+    const substitutions = match.result.events.filter(event=>event.type==='substitution' && event.outgoing && event.minute<=state.matchMinute);
+    for (const change of substitutions) {
+      const index = nodes.players.findIndex(el=>el.classList.contains(change.team) && el.dataset.playerSlot===change.slotId);
+      if (index<0) continue;
+      const element = nodes.players[index], player = change.player;
+      if (element.dataset.substitute!==player.id) {
+        element.dataset.substitute=player.id;
+        if(player.camisa)element.querySelector('b').textContent=player.camisa;
+        element.title=player.nome;
+      }
+      element.classList.toggle('sent-off',playerSentOff(match.result,change.team,player.id,state.matchMinute));
+      element.classList.toggle('booked',match.result.events.some(event=>event.type==='yellow' && event.team===change.team && event.player.id===player.id && event.minute<=state.matchMinute));
+    }
     if (scene.owner !== nodes.activeOwner) {
       nodes.players[nodes.activeOwner]?.classList.toggle('on-ball', false);
       nodes.players[scene.owner]?.classList.toggle('on-ball', true);
@@ -89,7 +102,7 @@ export function initMatchPlayback({ app, state, onFinish, onSave }) {
     state.matchPlaying=!document.hidden && !matchHasEnded(state,match);
     const [home, away] = matchTeams(state.tournament, match);
     const key = `${state.tournament.seed}:${match.id}:${home.id}:${away.id}`;
-    if (key !== motionKey) { motion = createMatchMotion(home, away, match, {seed:state.tournament.seed}); motionKey = key; }
+    if (key !== motionKey || motionResult !== match.result) { motion = createMatchMotion(home, away, match, {seed:state.tournament.seed}); motionKey = key; motionResult = match.result; }
     nodes = {
       players: [...pitch.querySelectorAll('[data-match-player]')], ball: pitch.querySelector('[data-match-ball]'),
       scores: [...app.querySelectorAll('.score-numbers>span')], clock: app.querySelector('.score-clock'),

@@ -29,6 +29,17 @@ function calendarCrestStyle(club) {
   return ` style="--calendar-crest-scale:${scale};--calendar-crest-x:${x}%;--calendar-crest-y:${y}%"`;
 }
 
+function calendarMatchReport(result,ui) {
+  if (!result) return '';
+  const incidents = result.incidents ?? (result.scorers ?? []).map(scorer=>({
+    type:'goal',name:scorer.name ?? scorer.nome,minute:scorer.minutes?.join(' · ') ?? (scorer.goals>1 ? scorer.goals+' gols' : ''),
+  }));
+  if (!incidents.length) return '<p class="career-calendar-no-incidents">Sem lances registrados.</p>';
+  const labels = {goal:'Gol',yellow:'Cartão amarelo',red:'Cartão vermelho'};
+  return `<ul class="career-calendar-incidents" aria-label="Gols e cartões">${incidents.map(({type,name,minute})=>
+    `<li><span class="career-calendar-incident is-${type}" role="img" aria-label="${labels[type]}">${type==='goal'?ui.icon('ball'):''}</span><strong>${esc(name)}</strong><small>${esc(minute)}</small></li>`
+  ).join('')}</ul>`;
+}
 export function renderCareerCalendar(career,ui,input={}, {badge,name}) {
   const model=careerCalendarMonth(career,input),{month,today,selected,days,events,pending}=model;
   const chosen=events.find(event=>event.date===selected),score=calendarScore(chosen);
@@ -48,7 +59,7 @@ export function renderCareerCalendar(career,ui,input={}, {badge,name}) {
         const label=longDate(day.date)+(day.event?' · '+describe(day.event)+(result?' · Seu time '+result.text+(result.penalties?' · Pênaltis '+result.penalties:''):' · A jogar'):' · Sem partida');
         return `<button type="button" class="career-calendar-day${day.outside?' is-outside':''}${day.event?' is-match is-'+day.event.competition:''}${result?' is-'+result.outcome:''}${day.date===today?' is-today':''}${input.busy&&input.cursor===day.date?' is-advancing':''}" data-action="career-calendar-day" data-value="${day.date}"${day.event?` data-competition="${esc(day.event.competition==='champions'?'champions':career.leagueId??'league')}"`:''} aria-label="${esc(label)}" title="${esc(label)}" aria-pressed="${day.date===selected}"${day.date===today?' aria-current="date"':''}${day.disabled||input.busy?' disabled':''}><span>${day.number}</span>${day.event?`<span class="career-calendar-watermark" aria-hidden="true">${mark(day.event)}</span>`:''}${day.event?`<span class="career-calendar-day-crest" aria-hidden="true"${calendarCrestStyle(careerSeasonTeam(day.event.opponentId))}>${badge(day.event.opponentId)}</span><b>${result?result.text:day.event.competition==='champions'?'UCL':'LIGA'}</b>`:''}</button>`;
       }).join('')}</div>
-      </div><div class="career-calendar-day-view"><div class="career-calendar-selection" role="status"><span>${longDate(selected)}</span>${chosen?`<div>${badge(chosen.opponentId)}<strong>${esc(name(chosen.opponentId))}</strong>${score?`<b class="is-${score.outcome}">${score.text}</b>`:''}</div><small>${chosen.homeId===CAREER_TEAM?'Em casa':'Fora'} · ${esc(competition(chosen))}${score?.penalties?' · Pênaltis '+score.penalties:''}</small>`:'<p>Sem partida marcada.</p>'}</div>
+      </div><div class="career-calendar-day-view"><div class="career-calendar-selection" role="status"><span>${longDate(selected)}</span>${chosen?`<div>${badge(chosen.opponentId)}<strong>${esc(name(chosen.opponentId))}</strong>${score?`<b class="is-${score.outcome}">${score.text}</b>`:''}</div><small>${chosen.homeId===CAREER_TEAM?'Em casa':'Fora'} · ${esc(competition(chosen))}${score?.penalties?' · Pênaltis '+score.penalties:''}</small>${calendarMatchReport(chosen.result,ui)}`:'<p>Sem partida marcada.</p>'}</div>
       <button type="button" class="btn btn-primary career-calendar-advance" data-action="career-calendar-advance" data-value="${selected}"${selected<=today||pending||input.busy?' disabled':''}>${ui.icon(input.busy?'clock':'skip')}${input.busy?'Avançando · '+shortDate(input.cursor??today):'Avançar até '+shortDate(selected)}</button>
       ${input.busy?`<div class="career-calendar-progress" role="progressbar" aria-label="Avanço até ${shortDate(input.target)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${input.progress??0}"><span style="width:${input.progress??0}%"></span></div><div class="career-calendar-travel"><small>Até ${shortDate(input.target)}</small><button type="button" data-action="career-calendar-stop">Parar avanço</button></div>`:''}
       ${pending?'<small class="career-calendar-feedback">Conclua a partida em andamento.</small>':input.message?`<small class="career-calendar-feedback" role="status">${esc(input.message)}</small>`:''}

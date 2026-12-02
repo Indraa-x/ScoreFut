@@ -23,7 +23,7 @@ export function renderLivePitch(s, {esc, icon, pitchLines}) {
     const anchor = anchors[(side === 'home' ? 0 : home.lineup.length) + index];
     const kit = entry.slot.position === 'GOL' ? team.id===t.userTeamId ? '#f0c757' : '#e99573' : side === 'home' ? homeKit : awayKit;
     const [r,g,b]=rgb(kit), numberColor=r*.299+g*.587+b*.114>160?'#17232b':'#fff';
-    return `<span class="match-player ${side}${playerSentOff(result,side,entry.player.id,s.matchMinute)?' sent-off':''}" data-match-player style="left:${anchor.x}%;top:${anchor.y}%;--kit:${esc(kit)};--number-color:${numberColor}" title="Nº ${esc(entry.player.camisa || index + 1)} · ${esc(displayName(team))}"><b>${esc(entry.player.camisa || index + 1)}</b></span>`;
+    return `<span class="match-player ${side}${playerSentOff(result,side,entry.player.id,s.matchMinute)?' sent-off':''}" data-match-player data-player-slot="${esc(entry.slot.id)}" style="left:${anchor.x}%;top:${anchor.y}%;--kit:${esc(kit)};--number-color:${numberColor}" title="Nº ${esc(entry.player.camisa || index + 1)} · ${esc(displayName(team))}"><b>${esc(entry.player.camisa || index + 1)}</b></span>`;
   };
   const suspensions = [home, away].filter(team => team.banned?.length).map(team =>
     `<li><strong>${esc(displayName(team))}</strong> · ${team.banned.map(player => esc(player.nome)).join(', ')}</li>`).join('');
@@ -91,6 +91,7 @@ export function renderMatchView(s, { esc, icon, badge, pitchLines, btn }) {
     ? nextFixture?.stage === match.stage ? 'Próxima partida' : 'Próxima etapa' : 'Ver resultado';
   const trophy = {'world-cup':'assets/competitions/world-cup-trophy.png',champions:'assets/competitions/champions-trophy.png','copa-do-brasil':'assets/competitions/brazil-cup-trophy.png'}[s.mode];
   const logo = trophy || competitionLogo(s.mode), speed = normalizeMatchSpeed(s.matchSpeed);
+
   const tie = ended && twoLegged && (match.leg === 2 || match.stage === 'final'&&!friendMode) ? (s.pendingRound || t).bracket.flatMap(stage => stage.ties || []).find(tie => tie.id === match.tieId) : null;
   const winnerId=tie?.winnerId || result.winnerId || (result.penalties ? result.penalties[0]>result.penalties[1] ? home.id : away.id : result.homeGoals>result.awayGoals ? home.id : result.awayGoals>result.homeGoals ? away.id : null);
   const outcome=ended ? winnerId===t.userTeamId?'victory':winnerId?'defeat':'draw' : 'playing';

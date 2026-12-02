@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CAREER_TEAM, advanceCareerSeason, careerFixtures, careerScorers, careerTable, careerTopScorers, changeCareerStyle, commitCareerRound, createCareer, prepareCareerRound} from '../js/career.js';
-import {expectedGoals} from '../js/engine.js';
+import {CAREER_STYLES, CAREER_TEAM, reviseCareerRound, advanceCareerSeason, careerFixtures, careerScorers, careerTable, careerTopScorers, changeCareerStyle, commitCareerRound, createCareer, prepareCareerRound} from '../js/career.js';
+import {expectedGoals, positionFit} from '../js/engine.js';
 import * as ui from '../js/ui.js';
 import {renderCareer} from '../js/career-view.js';
 import {initCareer} from '../js/career-controller.js';
@@ -99,6 +99,28 @@ test('career styles persist, change match expectations and leave the balanced de
   assert.match(renderCareer(saved, 'squad', ui), /<option value="counter" selected>Contra-ataque<\/option>/);
 });
 
+test('live decisions change the remaining match without changing the revealed goals or other fixtures', () => {
+  const club = careerLeague('bundesliga').teams.find(team => team.nome === 'Bayern Munich');
+  const career = createCareer(42, club.id);
+  const replay = prepareCareerRound(career);
+  const match = replay.tournament.userMatches[0];
+  const side = match.homeId === CAREER_TEAM ? 0 : 1;
+  const team = replay.tournament.teams[side];
+  const outgoing = team.lineup.find(entry => entry.player.nome === 'Harry Kane');
+  const incoming = team.reserves.find(entry => positionFit(entry.player, outgoing.slot) !== null);
+  const tactical = {minute:35,side,style:'defensive',profile:CAREER_STYLES.defensive.profile};
+  const substitution = {minute:65,side,slotId:outgoing.slot.id,playerId:incoming.player.id};
+  const revised = reviseCareerRound(replay, [tactical, substitution]);
+  const result = revised.tournament.userMatches[0].result;
+  assert.deepEqual(scoreAt(result, 34), scoreAt(match.result, 34));
+  assert.notDeepEqual(result.xG, match.result.xG);
+  assert.ok(result.events.some(event => event.type === 'substitution' && event.minute === 65 && event.player.id === incoming.player.id && event.outgoing?.id === outgoing.player.id));
+  assert.deepEqual(revised.results, replay.results);
+  const finished = commitCareerRound({...career,replay:{...revised,minute:result.duration}});
+  assert.equal(finished.round, 1);
+  assert.equal(finished.development.players[incoming.player.id].appearances, 1);
+});
+
 test('a prepared career match resumes from storage and credits the round only at full time', () => {
   const career = createCareer(42);
   const replay = prepareCareerRound(career);
@@ -168,7 +190,7 @@ test('career plays in the lineup panel with speed and finish controls grouped un
   assert.match(kickoff, /data-value="overview" aria-current="page">.*<span>Visão geral<\/span><\/button>/);
   assert.match(kickoff, /Mandante<\/small><\/div>\s*<div class="score-center">\s*<div class="score-numbers"[\s\S]*?class="match-clock-row"[\s\S]*?Visitante/);
   assert.match(kickoff, /class="score-clock">00:00<\/span>/);
-  assert.match(kickoff, /class="career-card panel career-match"[\s\S]*?<div class="live-controls">[\s\S]*?aria-label="Velocidade da partida"[\s\S]*?data-action="career-match-finish"[^>]*>Simular até o fim<\/button><\/div>\s*<\/section>/);
+  assert.match(kickoff, /class="career-card panel career-match"[\s\S]*?<div class="live-controls">[\s\S]*?aria-label="Velocidade da partida"[\s\S]*?data-action="career-match-finish"[^>]*>Simular até o fim<\/button><\/div>\s*<div class="career-match-management">/);
   assert.match(kickoff, /career-live-field[\s\S]*?data-live-pitch/);
   assert.doesNotMatch(kickoff, /Último resultado|career-pitch-player|data-action="career-match-return"/);
   assert.equal(kickoff.match(/data-match-player/g).length, 22);
@@ -223,6 +245,8 @@ test('older replays recover scorer details and reconcile the saved result', () =
   assert.deepEqual(commitCareerRound({...career, replay}).results[0][0].scorers, scorers);
   const stale = {...replay, results: [{...oldLast, homeGoals: 0, awayGoals: 0}]};
   const reconciled = commitCareerRound({...career, replay: stale});
-  assert.deepEqual(reconciled.results[0][0], last);
+  const {incidents, ...reconciledScore} = reconciled.results[0][0];
+  assert.deepEqual(reconciledScore, last);
+  assert.deepEqual(incidents.map(event=>event.minute), ['19′','54′','90+2′']);
   assert.equal(careerTable(reconciled).find(row => row.id === CAREER_TEAM).points, 3);
 });

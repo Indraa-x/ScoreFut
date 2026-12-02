@@ -32,7 +32,7 @@ test('listing waits for played games, persists without rerolling and never pays 
   assert.equal(career.roster.length, base.roster.length);
   assert.throws(() => listCareerPlayer(career, player.id));
   assert.match(renderCareer(career, 'transfers', ui), /Propostas recebidas/);
-  assert.match(renderCareer(career, 'transfers', ui), /Analisar proposta/);
+  assert.match(renderCareer(career, 'transfers', ui), />Aceitar</);
   const notice = renderCareerOfferNotice(career, career.transferOffers, ui);
   assert.match(notice, /Nova proposta/);
   assert.match(notice, /data-career-portrait/);

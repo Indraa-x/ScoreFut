@@ -1,14 +1,15 @@
 import {advanceCareerCalendar, migrateCareerCalendar, calendarAddDays, careerCalendarMonth, careerCalendarEvents, careerCalendarToday, careerCalendarPending, calendarValidDay} from './career-calendar.js';
-import {trainCareerPlayer} from './career-development.js';
+import {matchTeams, positionFit} from './engine.js';
+import {playerInjured, trainCareerPlayer} from './career-development.js';
 import {developmentView, DEVELOPMENT_FILTERS} from './career-development-view.js';
 import {
   listCareerPlayer, cancelCareerListing, updateCareerTransferOffers, acceptCareerOffer, rejectCareerOffer,
-  CAREER_KEY, advanceCareerSeason, careerDestinations, changeCareerFormation, changeCareerStarter, changeCareerStyle, createCareer,
+  CAREER_KEY, CAREER_TEAM, CAREER_STYLES, careerStyle, reviseCareerRound, proposeCareerCounteroffer, advanceCareerSeason, careerDestinations, changeCareerFormation, changeCareerStarter, changeCareerStyle, createCareer,
   careerReserveReplacements, careerSale, commitCareerRound, migrateCareerChampions, migrateCareerCurrency, migrateCareerRoster, prepareCareerRound, renameCareerClub,
   careerChampionsFixture, careerNextCompetition, commitCareerChampionsMatch, prepareCareerChampionsMatch, signCareerPlayer,
 } from './career.js';
 import {CAREER_LEAGUES, careerLeague, careerSeasonTeam} from '../data/career-leagues.js';
-import {CAREER_TABS, renderCareer, renderCareerChampionsTie, renderCareerIntro, renderCareerMarketResults, renderCareerSale, renderCareerOfferNotice, renderCareerDevelopment} from './career-view.js';
+import {CAREER_TABS, renderCareer, renderCareerChampionsTie, renderCareerIntro, renderCareerMarketResults, renderCareerSale, renderCareerTouchline, renderCareerOfferNotice, renderCareerCounteroffer, renderCareerInjuryNotice, renderCareerDevelopment} from './career-view.js';
 import {renderCareerSetup, renderCareerClubChoices, CAREER_SAVE_LIMIT} from './career-setup-view.js';
 import {initMatchPlayback} from './match-playback.js';
 import {MATCH_SPEEDS, normalizeMatchSpeed} from './match-motion.js';
@@ -58,12 +59,15 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
   }
   function save(next) {
     if(!savedCareer()&&savedCampaigns().length>=CAREER_SAVE_LIMIT)throw Error('Limite de 3 campanhas. Exclua uma antes de iniciar outra.');
-    const previousOffers = new Set((savedCareer()?.transferOffers ?? []).map(offer => offer.id));
+    const previous = savedCareer();
+    const previousOffers = new Map((previous?.transferOffers ?? []).map(offer => [offer.id, offer.negotiation?.status]));
     next = updateCareerTransferOffers(next);
     if (!storage.write(activeSlot(), next)) throw Error('O navegador não conseguiu salvar a carreira.');
-    const received = (next.transferOffers ?? []).filter(offer => !previousOffers.has(offer.id));
-    if (received.length) queueMicrotask(() => toast('Nova proposta de transferência', {
-      html: renderCareerOfferNotice(next, received, ui), duration: 10000,
+    const received = (next.transferOffers ?? []).filter(offer => !previousOffers.has(offer.id) ||
+      previousOffers.get(offer.id) === 'pending' && offer.negotiation?.status !== 'pending');
+    const injury = next.roster.find(player => playerInjured(next, player.id) && !playerInjured(previous ?? {}, player.id));
+    if (injury || received.length) queueMicrotask(() => toast(injury ? 'Jogador lesionado' : 'Novidade nas negociações', {
+      html: injury ? renderCareerInjuryNotice(injury,ui,received.length) : renderCareerOfferNotice(next, received, ui), duration: 10000,
     }));
   }
   function loadMatch(career = read(), competition = careerNextCompetition(career)) {
@@ -77,8 +81,126 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
     live.matchMinute = replay.minute;
     live.matchSpeed = normalizeMatchSpeed(career.matchSpeed);
     live.penaltyReplay = replay.penaltyReplay ? {...replay.penaltyReplay} : null;
+    live.touchline = null;
     if (champions) beginPenaltyReplay(live, replay.match);
     return true;
+  }
+  let touchlinePanel = null;
+  modal?.addEventListener?.('close', () => {
+    if (!touchlinePanel) return;
+    const launcher = touchlinePanel.launcher;
+    touchlinePanel = null;
+    if (tab !== 'overview' || live.screen !== 'match') return;
+    render();
+    app.querySelector(`[data-action="career-live-open"][data-value="${launcher}"]`)?.focus();
+  });
+  function touchlineContext() {
+    const match = currentMatch(live);
+    if (tab !== 'overview' || live.screen !== 'match' || !match || matchHasEnded(live, match)) return null;
+    const career = read();
+    const champions = live.tournament.mode === 'champions';
+    const replay = champions ? career.champions?.replay : career.replay;
+    const playedMinute = live.matchMinute;
+    const minute = (Math.floor(playedMinute / 5) + 1) * 5;
+    if (!replay || minute > 90 || minute >= match.result.duration) return null;
+    const changes = replay.matchChanges ?? [];
+    const side = match.homeId === CAREER_TEAM ? 0 : 1;
+    const team = matchTeams(live.tournament, match)[side];
+    const sideName = side ? 'away' : 'home';
+    const playedEvents = match.result.events.filter(event => event.team === sideName && event.minute <= playedMinute);
+    const redCards = new Set(playedEvents.filter(event => event.type === 'red').map(event => event.player.id));
+    const substitutions = playedEvents.filter(event => event.type === 'substitution' && event.outgoing);
+    const swaps = changes.filter(change => change.playerId);
+    const startingIds = new Set(team.lineup.map(entry => entry.player.id));
+    const previousPlayers = new Set(swaps.map(change => change.playerId));
+    const reserves = (team.reserves ?? []).filter(({player}) =>
+      !startingIds.has(player.id) && !team.banned?.includes(player.id) && !previousPlayers.has(player.id) && !playerInjured(career, player.id));
+    const pendingSlots = new Set(swaps.filter(change => change.minute > playedMinute).map(change => change.slotId));
+    const slots = team.lineup.map(entry => ({
+      ...entry,
+      player: substitutions.findLast(change => change.slotId === entry.slot.id)?.player ?? entry.player,
+      replacements: reserves.filter(reserve => positionFit(reserve.player, entry.slot) !== null)
+        .sort((a,b) => positionFit(a.player,entry.slot) - positionFit(b.player,entry.slot) || b.player.ovr - a.player.ovr),
+    })).filter(({slot,player,replacements}) => replacements.length && !pendingSlots.has(slot.id) && !redCards.has(player.id));
+    const activeStyle = changes.findLast(change => change.style)?.style ?? careerStyle(career);
+    return {career, match, replay, playedMinute, minute, activeStyle, changes, champions, side, slots, swaps};
+  }
+  function drawTouchline(action, value) {
+    const context = touchlineContext();
+    if (!context || !touchlinePanel) return;
+    const content = modal.querySelector('#modal-content');
+    const previous = [...content.querySelectorAll('.career-touchline-players')].map(list=>list.scrollTop);
+    content.innerHTML = renderCareerTouchline(context, touchlinePanel, ui);
+    content.querySelectorAll('.career-touchline-players').forEach((list,index) => {
+      if (action !== 'career-touchline-pane' && !(action === 'career-touchline-out' && index === 1)) list.scrollTop = previous[index] ?? 0;
+    });
+    const focused = [...content.querySelectorAll('[data-action]')]
+      .find(button => button.dataset.action === action && button.dataset.value === value);
+    (focused ?? content.querySelector('[aria-pressed="true"]'))?.focus({preventScroll:true});
+  }
+  function openTouchline(pane) {
+    if (!modal || modal.open || !['tactics','sub'].includes(pane)) return;
+    const context = touchlineContext();
+    if (!context) { toast('O tempo para mudanças terminou.'); return; }
+    pauseMatch();
+    touchlinePanel = {pane, launcher:pane, style:context.activeStyle, slotId:null, playerId:null, message:''};
+    drawTouchline();
+    modal.showModal();
+    modal.querySelector('.career-touchline-tabs [aria-pressed="true"]')?.focus({preventScroll:true});
+  }
+  function chooseTouchline(action, value) {
+    if (!touchlinePanel || !modal?.open) return;
+    const context = touchlineContext();
+    if (!context) return;
+    const panel = touchlinePanel;
+    if (action === 'career-touchline-pane' && ['tactics','sub'].includes(value)) panel.pane = value;
+    else if (action === 'career-touchline-style' && Object.hasOwn(CAREER_STYLES,value)) panel.style = value;
+    else if (action === 'career-touchline-out' && context.slots.some(({slot})=>slot.id===value)) {
+      panel.slotId = value;
+      panel.playerId = null;
+    } else if (action === 'career-touchline-in' && context.slots.find(({slot})=>slot.id===panel.slotId)
+      ?.replacements.some(({player})=>player.id===value)) panel.playerId = value;
+    else return;
+    panel.message = '';
+    drawTouchline(action,value);
+  }
+  function applyTouchline() {
+    if (!touchlinePanel || !modal?.open) return;
+    const context = touchlineContext();
+    if (!context) return;
+    const {career,match,replay,minute,changes,champions,side,slots,swaps,activeStyle} = context;
+    let change, label;
+    if (touchlinePanel.pane === 'tactics') {
+      const style = touchlinePanel.style;
+      if (!Object.hasOwn(CAREER_STYLES,style) || style === activeStyle) return;
+      change = {minute,side,style,profile:CAREER_STYLES[style].profile ?? null};
+      label = CAREER_STYLES[style].name;
+    } else {
+      const {slotId,playerId} = touchlinePanel;
+      const outgoing = slots.find(({slot})=>slot.id===slotId);
+      const incoming = outgoing?.replacements.find(({player})=>player.id===playerId);
+      if (swaps.length >= 5 || !outgoing || !incoming) return;
+      change = {minute,side,slotId,playerId};
+      label = incoming.player.nome + ' no lugar de ' + outgoing.player.nome;
+    }
+    try {
+      const allChanges = [...changes,change];
+      const updated = champions ? prepareCareerChampionsMatch(career,allChanges) : reviseCareerRound(replay,allChanges);
+      const after = champions ? updated.match : updated.tournament.userMatches[0];
+      // Keep the event log already shown to the player while regenerating the remainder.
+      after.result.events = [...match.result.events.filter(event=>event.minute<=live.matchMinute),
+        ...after.result.events.filter(event=>event.minute>live.matchMinute)];
+      updated.minute = live.matchMinute;
+      const next = champions ? {...career,champions:{...career.champions,replay:updated}} : {...career,replay:updated};
+      save(next);
+      loadMatch(next, champions ? 'champions' : 'league');
+      live.touchline = label + ' · ' + minute + '′';
+      Object.assign(touchlinePanel,{slotId:null,playerId:null,message:label+' · '+minute+'′'});
+      drawTouchline('close-modal','');
+    } catch (error) {
+      touchlinePanel.message = error.message;
+      drawTouchline('close-modal','');
+    }
   }
   function saveChampionsReplay(career, match) {
     const {champions} = career;
@@ -122,6 +244,10 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
   function leaveMatch() {
     stopCalendarAdvance();
     pauseMatch();
+    if (touchlinePanel) {
+      touchlinePanel = null;
+      modal?.close();
+    }
     live.screen = null;
     live.tournament = null;
     live.penaltyReplay = null;
@@ -129,6 +255,7 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
   function attachMatch(active) {
     active = active && tab === 'overview' && Boolean(live.tournament);
     live.screen = active ? 'match' : null;
+    if (touchlinePanel) return;
     playback.attach();
     if (active && live.matchPlaying) playback.start();
   }
@@ -225,11 +352,29 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
       toast(error.message);
     }
   }
+  function openCounteroffer(id) {
+    if (tab !== 'transfers' || !modal || modal.open) return;
+    const career = read(), offer = career.transferOffers?.find(item=>item.id===id);
+    if (!offer || offer.negotiation) return;
+    modal.querySelector('#modal-content').innerHTML = renderCareerCounteroffer(career,offer,ui);
+    modal.showModal();
+  }
+  function sendCounteroffer(value) {
+    if (tab !== 'transfers' || !modal?.open) return;
+    const [id,percentage] = value.split('|');
+    try {
+      const career = read();
+      save(proposeCareerCounteroffer(career,id,Number(percentage),calendarAddDays(careerCalendarToday(career),2)));
+      modal.close();
+      render();
+      toast('Contraproposta enviada.');
+    } catch (error) { toast(error.message); }
+  }
   function openTransferOffer(id) {
     if (tab !== 'transfers' || !modal || modal.open) return;
     try {
       const career = read(), offer = career.transferOffers?.find(offer => offer.id === id);
-      if (!offer) throw Error('Proposta indisponível.');
+      if (!offer || offer.negotiation?.status === 'pending') throw Error('Proposta indisponível.');
       const sale = careerSale(career, offer.playerId);
       modal.querySelector('#modal-content').innerHTML = renderCareerSale({...sale, career, price: offer.price,
         proposalId: id, buyer: careerSeasonTeam(offer.clubId).nome}, ui);
@@ -433,7 +578,7 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
     Object.assign(calendar,{selected:day,month:day.slice(0,7),message:''});
     renderCalendarAction('career-calendar-day',day);
   }
-  async function advanceCalendar(day) {
+  async function advanceCalendar(day,{playMatches=true,returnToOverview=false}={}) {
     if(!calendarAvailable())return;
     const before=read(),slot=activeSlot();
     if(careerCalendarPending(before)){toast('Conclua a partida em andamento antes de avançar.');return;}
@@ -453,13 +598,14 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
         await calendarWait(reduced?0:delay);
         if(run!==calendarRun)return;
         if(activeSlot()!==slot||JSON.stringify(read())!==calendarSavedSignature)throw Error('A campanha mudou. O avanço foi interrompido.');
-        const next=advanceCareerCalendar(calendarPreview,steps[index]);
+        const next=advanceCareerCalendar(calendarPreview,steps[index],{playMatches});
         const nextCount=careerCalendarEvents(next).filter(event=>event.result).length;
         // Commit each match before revealing its result; free days need only a final save.
-        if(nextCount>count||index===steps.length-1){
+        const replyDue=(next.transferOffers ?? []).some(offer=>offer.negotiation?.status==='pending' && offer.negotiation.replyDay<=steps[index]);
+        if(nextCount>count||replyDue||index===steps.length-1){
           save(next);calendarSavedSignature=JSON.stringify(read());
         }
-        calendarPreview=next;
+        calendarPreview=replyDue?read():next;
         Object.assign(calendar,{cursor:steps[index],selected:steps[index],month:steps[index].slice(0,7),progress:Math.round((index+1)/steps.length*100)});
         renderCalendarAction();
         if(!reduced&&nextCount>count)await calendarWait(900);
@@ -470,7 +616,7 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
       const finishedCount=careerCalendarEvents(calendarPreview).filter(event=>event.result).length-initialCount;
       calendar.message=finishedCount?finishedCount+' '+(finishedCount===1?'partida concluída.':'partidas concluídas.'):'Data atualizada.';
     } catch(error){toast(error.message);}
-    finally{if(run===calendarRun){calendar.busy=false;calendarPreview=null;calendar.cursor=null;renderCalendarAction('career-calendar-day',calendar.selected);}}
+    finally{if(run===calendarRun){calendar.busy=false;calendarPreview=null;calendar.cursor=null;if(returnToOverview)tab='overview';renderCalendarAction('career-calendar-day',calendar.selected);}}
   }
   function stopCalendarAdvance() {
     if(!calendar.busy)return;
@@ -730,7 +876,14 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
       },
       'career-calendar-today':()=>{if(!calendarAvailable())return;selectCalendarDay(careerCalendarToday(read()));},
       'career-calendar-next':()=>{if(!calendarAvailable())return;const next=careerCalendarMonth(read()).next;if(next)selectCalendarDay(next.date);},
-      'career-calendar-advance':advanceCalendar,
+      'career-calendar-advance':day=>advanceCalendar(day),
+      'career-advance-to-fixture':()=>{
+        if(tab!=='overview'||!calendarAvailable())return;
+        const {next,today,pending}=careerCalendarMonth(read());
+        if(!next||next.date<=today||pending)return;
+        tab='calendar';
+        return advanceCalendar(next.date,{playMatches:false,returnToOverview:true});
+      },
       'career-calendar-stop':()=>{stopCalendarAdvance();renderCalendarAction();},
       'career-tab': value => { setTab(value); navigate('career'); },
       'career-select-player': id => selectSquadPlayer(id, true),
@@ -743,6 +896,12 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
       'career-champions-round': value => updateChampionsView('championsRound', value),
       'career-champions-table-detail': () => updateChampionsView('championsTableDetailed', !championsView.championsTableDetailed),
       'career-champions-tie': openChampionsTie,
+      'career-live-open': openTouchline,
+      'career-touchline-pane': value => chooseTouchline('career-touchline-pane',value),
+      'career-touchline-style': value => chooseTouchline('career-touchline-style',value),
+      'career-touchline-out': value => chooseTouchline('career-touchline-out',value),
+      'career-touchline-in': value => chooseTouchline('career-touchline-in',value),
+      'career-touchline-apply': applyTouchline,
       'career-match-speed': value => {
         const speed = Number(value);
         if (live.screen !== 'match' || !MATCH_SPEEDS.includes(speed)) return;
@@ -789,6 +948,11 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
         development.plan = 'technique';
         updateDevelopment({reveal: true});
       },
+      'career-injury-open': id => {
+        Object.assign(development,{selectedId:id,filter:'injured',search:'',plan:'recovery'});
+        setTab('club');
+        navigate('career');
+      },
       'career-development-filter': value => {
         if (tab !== 'club' || !Object.hasOwn(DEVELOPMENT_FILTERS, value)) return;
         development.filter = value;
@@ -816,6 +980,8 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
       },
       'career-sell': openSale,
       'career-transfer-open': openTransferOffer,
+      'career-transfer-negotiate': openCounteroffer,
+      'career-transfer-counter': sendCounteroffer,
       'career-transfer-confirm': confirmSale,
       'career-transfer-cancel': value => change(career => cancelCareerListing(career, value), 'Jogador retirado da lista de venda.'),
       'career-transfer-reject': value => change(career => rejectCareerOffer(career, value), 'Proposta recusada. Outros clubes podem fazer ofertas.'),

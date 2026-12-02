@@ -326,9 +326,28 @@ export function cancelCareerListing(career, id) {
     transferOffers: (career.transferOffers ?? []).filter(offer => offer.playerId !== id)};
 }
 
+export function proposeCareerCounteroffer(career, id, percentage, replyDay) {
+  if (![5,10,15,20,25].includes(percentage)) throw Error('Escolha um valor para a contraproposta.');
+  const offer = (career.transferOffers ?? []).find(item => item.id === id);
+  if (!offer || offer.negotiation) throw Error('Proposta indisponível para negociação.');
+  const price = capCareerPrice(offer.price * (1 + percentage / 100));
+  if (price <= offer.price) throw Error('Esta proposta já atingiu o limite de preço.');
+  return {...career,transferOffers:career.transferOffers.map(item => item === offer
+    ? {...item,negotiation:{status:'pending',price,replyDay,replyMatch:transferClock(career)+1}} : item)};
+}
+
 export function updateCareerTransferOffers(career) {
-  const now = transferClock(career), offers = [...(career.transferOffers ?? [])];
+  const now = transferClock(career);
   let changed = false;
+  const offers = (career.transferOffers ?? []).map(offer => {
+    const request = offer.negotiation;
+    if (request?.status !== 'pending' || now < request.replyMatch && (career.calendar?.day ?? '') < request.replyDay) return offer;
+    const premium = (request.price / offer.price - 1) * 100;
+    const limit = 8 + hashSeed(offer.id + ':negotiation') % 17;
+    const accepted = premium <= limit + .05;
+    changed = true;
+    return {...offer,price:accepted ? request.price : offer.price,negotiation:{...request,status:accepted?'accepted':'declined'}};
+  });
   const listings = (career.transferListings ?? []).filter(entry => career.roster.some(player => player.id === entry.playerId)).map(entry => {
     const price = careerPlayerValuation(career.roster.find(player => player.id === entry.playerId))?.price;
     if (price !== null && price !== undefined && price !== entry.price) {entry = {...entry, price}; changed = true;}
@@ -360,7 +379,7 @@ export function acceptCareerOffer(career, id) {
   if (career.replay?.round === career.round && career.replay?.season === career.season || career.champions?.replay)
     throw Error('Conclua a partida em andamento antes de negociar.');
   const pendingOffer = (career.transferOffers ?? []).find(candidate => candidate.id === id);
-  const offer = pendingOffer ? {...pendingOffer, price: capCareerPrice(pendingOffer.price)} : null;
+  const offer = pendingOffer && pendingOffer.negotiation?.status !== 'pending' ? {...pendingOffer, price: capCareerPrice(pendingOffer.price)} : null;
   if (!offer || !(career.transferListings ?? []).some(entry => entry.playerId === offer.playerId)) throw Error('Proposta indisponível.');
   const {player, roster, lineup} = careerSale(career, offer.playerId);
   const next = cancelCareerListing(career, player.id);
@@ -516,8 +535,8 @@ export function careerScorers(match) {
   return [...scorers.values()];
 }
 
-function simulateCareerLeagueMatch(home, away, seed) {
-  return simulateMatch(home, away, mulberry32(seed), {neutral: false, stoppageTimeAllowed: true});
+function simulateCareerLeagueMatch(home, away, seed, matchChanges) {
+  return simulateMatch(home, away, mulberry32(seed), {neutral: false, stoppageTimeAllowed: true, matchChanges});
 }
 
 // Career budgets and receipts are in thousands of euros.
@@ -534,7 +553,7 @@ function previousLeagueMatch(results, id) {
   return results?.find(match => [match.home, match.away].includes(id));
 }
 
-export function prepareCareerRound(career) {
+export function prepareCareerRound(career, matchChanges = []) {
   const fixtures = careerFixtures(career)[career.round];
   if (!fixtures) throw Error('A temporada já terminou.');
   const seed = career.seed + career.season * 1009 + career.round * 71;
@@ -549,7 +568,7 @@ export function prepareCareerRound(career) {
       id === CAREER_TEAM && oldReplay ? oldReplay : previousLeagueMatch(lastRound, id)));
     const userMatch = home === CAREER_TEAM || away === CAREER_TEAM;
     // A change to one team's lineup or tactics must not reroll the other fixtures.
-    const match = simulateCareerLeagueMatch(...teams, seed + index * 0x9e3779b9);
+    const match = simulateCareerLeagueMatch(...teams, seed + index * 0x9e3779b9, userMatch ? matchChanges : []);
     const scorers = userMatch ? careerScorers(match)
       : match.scorers.map(({playerId, name, team, goals}) => ({playerId, name, team, goals}));
     const expulsions = matchExpulsions(match);
@@ -557,6 +576,7 @@ export function prepareCareerRound(career) {
     if (userMatch) {
       income = careerMatchIncome(home === CAREER_TEAM, match);
       result.income = income;
+      result.incidents = careerMatchIncidents(match);
       replay = {
         seed, mode: 'career', teams, userTeamId: CAREER_TEAM,
         userMatches: [{
@@ -567,7 +587,15 @@ export function prepareCareerRound(career) {
     }
     return result;
   });
-  return {id, round: career.round, season: career.season, tournament: replay, results: round, income, minute: 0};
+  return {id, round: career.round, season: career.season, tournament: replay, results: round, income, minute: 0, ...(matchChanges.length && {matchChanges})};
+}
+
+export function reviseCareerRound(replay, matchChanges) {
+  const original = replay.tournament.userMatches[0];
+  const index = replay.results.findIndex(row => row.home === original.homeId && row.away === original.awayId);
+  const result = simulateCareerLeagueMatch(...replay.tournament.teams, replay.tournament.seed + index * 0x9e3779b9, matchChanges);
+  return {...replay, matchChanges, income:careerMatchIncome(original.homeId === CAREER_TEAM, result),
+    tournament:{...replay.tournament,userMatches:[{...original,result}]}};
 }
 
 export function commitCareerRound(career) {
@@ -576,11 +604,12 @@ export function commitCareerRound(career) {
       replay.minute < replay.tournament.userMatches[0].result.duration) return career;
   const match = replay.tournament.userMatches[0];
   const expulsions = matchExpulsions(match.result);
-  const results = replay.results.map(result =>
-    result.home === match.homeId && result.away === match.awayId
-      ? {...result, homeGoals: match.result.homeGoals, awayGoals: match.result.awayGoals, scorers: careerScorers(match.result), ...(expulsions && {expulsions})}
-      : result
-  );
+  const results = replay.results.map(result => {
+    if (result.home !== match.homeId || result.away !== match.awayId) return result;
+    const {expulsions: oldExpulsions, ...fixture} = result;
+    return {...fixture, homeGoals: match.result.homeGoals, awayGoals: match.result.awayGoals, ...(replay.matchChanges?.length && {income: replay.income}),
+      scorers: careerScorers(match.result), incidents: careerMatchIncidents(match.result), ...(expulsions && {expulsions})};
+  });
   return developAfterMatch({
     ...career, round: career.round + 1, results: [...career.results, results],
     budget: career.budget + replay.income,
@@ -603,6 +632,11 @@ function simulatedLeagueQualifiers(career, league) {
   return leagueTable(career, ids, results).slice(0, CHAMPIONS_PLACES).map(row => row.id);
 }
 
+function careerMatchIncidents(result) {
+  return (result.events ?? []).filter(event => ['goal','yellow','red'].includes(event.type))
+    .map(({type,team,minute,player})=>({type,team,minute:formatMatchEventMinute(result,minute)+'′',name:player.nome}));
+}
+
 function compactChampionsTournament(tournament, replayMatch) {
   // The current replay keeps its event log. Completed games need only their scores and scorers.
   const matches = tournament.matches.map(stored => {
@@ -611,7 +645,8 @@ function compactChampionsTournament(tournament, replayMatch) {
     const {suspensions, ...fixture} = match;
     const {homeGoals, awayGoals, winnerId, penalties, scorers} = match.result;
     const expulsions = matchExpulsions(match.result);
-    return {...fixture, result: {homeGoals, awayGoals, winnerId, ...(penalties && {penalties}), scorers, ...(expulsions && {expulsions})}};
+    const incidents = match.result.incidents ?? (match.result.events && careerMatchIncidents(match.result));
+    return {...fixture, result: {homeGoals, awayGoals, winnerId, ...(penalties && {penalties}), scorers, ...(incidents && {incidents}), ...(expulsions && {expulsions})}};
   });
   const byId = new Map(matches.map(match => [match.id, match]));
   return {...tournament, matches, userMatches: tournament.userMatches.map(match => byId.get(match.id)),
@@ -671,7 +706,7 @@ export function careerNextCompetition(career) {
   return league ? 'league' : null;
 }
 
-export function prepareCareerChampionsMatch(career) {
+export function prepareCareerChampionsMatch(career, matchChanges = []) {
   const fixture = careerChampionsFixture(career);
   if (!fixture) throw Error('Não há partida da Champions League disponível.');
   const {tournament} = career.champions;
@@ -679,10 +714,10 @@ export function prepareCareerChampionsMatch(career) {
     if (team.id === CAREER_TEAM) return {...team, ...matchTeam(career, team.id)};
     return {...team, ...matchTeam(career, team.id)};
   });
-  const next = playNextRound({...tournament, teams});
+  const next = playNextRound({...tournament, teams}, match => match.id === fixture.id ? matchChanges : []);
   const match = next.userMatches.at(-1);
   const pending = compactChampionsTournament(next.campaign.eliminated && !next.complete ? simulateTournament(next) : next);
-  return {id: fixture.id, season: career.season, match, pending, minute: 0, penaltyReplay: null};
+  return {id: fixture.id, season: career.season, match, pending, minute: 0, penaltyReplay: null, ...(matchChanges.length && {matchChanges})};
 }
 
 export function commitCareerChampionsMatch(career) {
@@ -693,8 +728,8 @@ export function commitCareerChampionsMatch(career) {
   const income = careerMatchIncome(!replay.match.neutral && replay.match.homeId === CAREER_TEAM, replay.match.result, replay.match.stage);
   const {pending, match} = replay;
   const recorded = pending.matches.find(fixture => fixture.id === match.id)?.result;
-  const tournament = matchExpulsions(match.result) && !recorded?.expulsions
-    ? compactChampionsTournament(pending, match) : pending;
+  const needsDetails = recorded && (!recorded.incidents || matchExpulsions(match.result) && !recorded.expulsions);
+  const tournament = needsDetails ? compactChampionsTournament(pending, match) : pending;
   return developAfterMatch({...career, budget: career.budget + income, champions: {tournament, replay: null}}, match, pending.teams?.find(team => team.id === CAREER_TEAM));
 }
 
@@ -728,7 +763,9 @@ export function advanceCareerSeason(career) {
 function developAfterMatch(career, match, team) {
   if (!team?.lineup || !match.result.events) return career;
   const healthy = career.roster.filter(p => !playerInjured(career, p.id));
-  const next = progressCareerPlayers(career, match, team, id => Boolean(bestLineup(healthy.filter(p => p.id !== id), career.formation)));
+  const substitutes = (match.result.events ?? []).filter(event => event.type === 'substitution' && event.outgoing)
+    .map(event => ({player:event.player,slot:team.lineup.find(entry=>entry.slot.id===event.slotId)?.slot}));
+  const next = progressCareerPlayers(career, match, {...team,lineup:[...team.lineup,...substitutes]}, id => Boolean(bestLineup(healthy.filter(p => p.id !== id), career.formation)));
   if (Object.values(next.lineup).some(id => playerInjured(next,id))) {
     const lineup = bestLineup(next.roster.filter(p=>!playerInjured(next,p.id)),next.formation);
     if (lineup) next.lineup=lineup;

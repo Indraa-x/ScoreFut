@@ -1,4 +1,6 @@
+import {careerCalendarMonth} from './career-calendar.js';
 import {renderCareerCalendar} from './career-calendar-view.js';
+import {renderTouchline} from './career-touchline-view.js';
 import {playerDevelopment} from './career-development.js';
 import {renderDevelopmentPanel} from './career-development-view.js';
 import {escapeHtml as esc} from './html.js';
@@ -10,7 +12,7 @@ import {renderChampionsStages, renderChampionsTieDetails, championsGroup, render
 import {CAREER_LEAGUES, careerLeague} from '../data/career-leagues.js';
 import {seasonCrest} from './career-setup-view.js';
 import {FORMATIONS, ROLE_COMPATIBILITY, calculateTeam} from './engine.js';
-import {CAREER_BRL_PRICE_FACTOR, careerMarketCatalog, careerMarketPage, careerPlayerValuation} from './career-market.js';
+import {CAREER_BRL_PRICE_FACTOR, capCareerPrice, careerMarketCatalog, careerMarketPage, careerPlayerValuation} from './career-market.js';
 import {careerPortraitUrl} from '../data/career-2026/player-portraits.js';
 import {renderLivePitch, renderMatchClock, renderMatchScore, renderMatchScoreDetails, renderMatchSpeed} from './match-view.js';
 import {scoreAt} from './match-motion.js';
@@ -305,7 +307,8 @@ function matchScoreboard(career, ui, live, match) {
     <div class="match-score-goals career-live-goals" data-match-goals data-home-name="${esc(homeName)}" data-away-name="${esc(awayName)}"
       aria-label="Autores dos gols" aria-live="polite">${renderMatchGoals(result, live.matchMinute, {home: homeName, away: awayName})}</div>
     ${ended ? button('Avançar', 'career-match-return', '', true) : renderMatchSpeed(live.matchSpeed, ui.icon, 'career-match-speed',
-      button('Simular até o fim', 'career-match-finish', '', true))}`;
+      button('Simular até o fim', 'career-match-finish', '', true))}
+    ${!ended && !deciding && live.matchMinute < 90 ? `<div class="career-match-management">${button('Tática','career-live-open','tactics')}${button('Substituir','career-live-open','sub')}</div>${live.touchline ? `<p class="career-match-management-status" role="status">${esc(live.touchline)}</p>` : ''}` : ''}`;
 }
 
 function careerLiveField(career, ui, live, match) {
@@ -435,12 +438,13 @@ function overview(career, ui, rows, live) {
   const action = european ? 'career-champions-play' : 'career-play';
   const id = `${career.season}:${european ? championsFixture.id : career.round}`;
   const earnedChampions = careerHasChampions(career) && position <= CHAMPIONS_PLACES;
+  const calendar = !liveMatch && fixture && !resume ? careerCalendarMonth(career) : null;
   if (!liveMatch && !fixture) return seasonEnd(career, ui, position, seasonFinish, earnedChampions);
   const match = liveMatch ? matchScoreboard(career, ui, live, liveMatch) : fixture
     ? `<header class="career-fixture-heading">${title('Próxima partida', round)}</header>
       <div class="career-matchup career-fixture">${fixture.map((id, index) => `${index ? '<span class="career-fixture-separator" aria-hidden="true">×</span>' : ''}
         <div ${matchClubStyle(career, id)}><span class="career-fixture-crest">${clubBadge(career, id, ui)}</span><strong>${esc(careerClub(career, id).nome)}</strong>${matchVenue(index === 0, championsFixture?.neutral)}</div>`).join('')}</div>
-      ${button(resume ? 'Continuar partida' : 'Simular partida', action, id, true)}`
+      <div class="career-fixture-actions">${calendar?.next?.date > calendar?.today ? button('Próximo jogo','career-advance-to-fixture') : ''}${button(resume ? 'Continuar partida' : 'Simular partida', action, id, true)}</div>`
     : '';
   return `<div class="career-columns">
     <section class="career-card panel career-match${!liveMatch && fixture ? ' career-match-preview' : ''}">${match}
@@ -478,7 +482,7 @@ function rosterPortrait(player, ui) {
   </span>`;
 }
 
-export function renderCareerSale({player, valuation, price, changesLineup, proposalId, buyer, career}, ui) {
+export function renderCareerSale({player, price, changesLineup, proposalId, buyer, career}, ui) {
   return `<section class="career-sale-dialog">
     <div class="modal-head">
       <h2 id="modal-title">Vender ${esc(player.nome)}?</h2>
@@ -486,7 +490,6 @@ export function renderCareerSale({player, valuation, price, changesLineup, propo
     </div>
     <div class="career-sale-value">
       <span>Receita da venda</span><strong>${money(price, career)}</strong>
-      ${valuation.sourceUrl ? `<a href="${esc(valuation.sourceUrl)}" target="_blank" rel="noopener noreferrer">Valor de mercado no Transfermarkt</a>` : '<small>Valor de mercado do Transfermarkt</small>'}
     </div>
     <p class="muted">${buyer ? `${esc(buyer)} receberá o jogador. ` : ''}O jogador sai do elenco e o valor entra no orçamento.${changesLineup ? ' A escalação será ajustada automaticamente.' : ''}</p>
     <div class="dialog-actions">
@@ -494,6 +497,13 @@ export function renderCareerSale({player, valuation, price, changesLineup, propo
       ${button('Confirmar venda', proposalId ? 'career-transfer-confirm' : 'career-sell-confirm', proposalId ?? player.id, true)}
     </div>
   </section>`;
+}
+
+export function renderCareerTouchline(context, panel, ui) {
+  return renderTouchline(context, panel, ui, {
+    portrait: player => rosterPortrait(player, ui),
+    team: id => ({name: careerClub(context.career,id).nome, badge: clubBadge(context.career,id,ui)}),
+  });
 }
 
 function squad(career, ui, {selectedId = null} = {}) {
@@ -643,13 +653,34 @@ export function renderCareerOfferNotice(career, offers, ui) {
   if (!player) return '';
   return `<div class="career-offer-notice">
     ${rosterPortrait(player, ui)}
-    <div class="career-notice-copy"><span>Nova proposta</span><strong>${esc(player.nome)}</strong>
+    <div class="career-notice-copy"><span>${offer.negotiation?.status === 'accepted' ? 'Contraproposta aceita' : offer.negotiation?.status === 'declined' ? 'Contraproposta recusada' : 'Nova proposta'}</span><strong>${esc(player.nome)}</strong>
       <p>${esc(careerClub(career, offer.clubId).nome)} <b>${money(offer.price, career)}</b></p>
       ${offers.length > 1 ? `<small>+ ${offers.length - 1} ${offers.length === 2 ? 'proposta recebida' : 'propostas recebidas'}</small>` : ''}
     </div>
     <button class="career-notice-close" type="button" data-toast-close aria-label="Fechar notificação">${ui.icon('close')}</button>
     ${button('Ver propostas', 'career-tab', 'transfers', true)}
   </div>`;
+}
+
+export function renderCareerInjuryNotice(player,ui,offers) {
+  return `<div class="career-offer-notice">${rosterPortrait(player,ui)}<div class="career-notice-copy"><span>Jogador lesionado</span><strong>${esc(player.nome)}</strong></div>
+    <button class="career-notice-close" type="button" data-toast-close aria-label="Fechar notificação">${ui.icon('close')}</button>
+    ${button('Ver recuperação','career-injury-open',player.id,true)}${offers ? button('Ver propostas','career-tab','transfers') : ''}</div>`;
+}
+
+export function renderCareerCounteroffer(career,offer,ui) {
+  const player = career.roster.find(player=>player.id===offer.playerId);
+  const buyer = careerClub(career,offer.clubId);
+  const prices = new Map();
+  for (const percent of [5,10,15,20,25]) {
+    const price = capCareerPrice(offer.price*(1+percent/100));
+    if (price > offer.price && !prices.has(price)) prices.set(price,percent);
+  }
+  return `<section class="career-counter-dialog"><div class="career-counter-dialog-head"><h2 id="modal-title">Contraproposta</h2>${button('Voltar','close-modal')}</div>
+    <div class="career-transfer-player">${rosterPortrait(player,ui)}<div><strong>${esc(player.nome)}</strong><small>${esc(buyer.nome)} ofereceu ${money(offer.price,career)}</small></div></div>
+    <div class="career-counter-options" aria-label="Escolher valor da contraproposta">
+      ${[...prices].map(([price,percent])=>button(money(price,career), 'career-transfer-counter',offer.id+'|'+percent)).join('') || '<p>Esta oferta já atingiu o valor máximo.</p>'}
+    </div></section>`;
 }
 
 function transfers(career, ui) {
@@ -666,7 +697,8 @@ function transfers(career, ui) {
         <div class="career-transfer-player">${rosterPortrait(player, ui)}<div><strong>${esc(player.nome)}</strong><small>${player.ovr} OVR</small></div></div>
         <div class="career-transfer-details"><div class="career-transfer-buyer">${clubBadge(career, offer.clubId, ui)}<span><small>Clube interessado</small>${esc(careerClub(career, offer.clubId).nome)}</span></div>
         <div class="career-transfer-value"><small>Proposta de compra</small><strong class="career-transfer-price">${money(offer.price, career)}</strong></div></div>
-        <div class="career-transfer-actions">${button('Recusar', 'career-transfer-reject', offer.id)}${button('Analisar proposta', 'career-transfer-open', offer.id, true)}</div>
+        ${offer.negotiation ? `<p class="career-negotiation-status">${offer.negotiation.status==='pending' ? `Aguardando resposta · ${money(offer.negotiation.price,career)}` : offer.negotiation.status==='accepted' ? 'Contraproposta aceita' : 'Contraproposta recusada · oferta original disponível'}</p>` : ''}
+        <div class="career-transfer-actions">${offer.negotiation?.status==='pending' ? '' : `${button('Recusar', 'career-transfer-reject', offer.id)}${!offer.negotiation ? button('Negociar', 'career-transfer-negotiate', offer.id) : ''}${button('Aceitar', 'career-transfer-open', offer.id, true)}`}</div>
       </article>`;
     }).join('')}</div>` : '<p class="career-transfer-empty">Nenhuma proposta por enquanto. Os clubes avaliam os jogadores à venda conforme as partidas avançam.</p>'}
     <div class="career-transfers-head"><h3>À venda <span class="career-pill">${listings.length}</span></h3>${button('Ver elenco', 'career-tab', 'squad')}</div>

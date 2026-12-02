@@ -524,6 +524,15 @@ function withoutDismissed(team,side,events){
   return {...team,lineup:team.lineup.filter(e=>!ids.has(e.player.id))};
 }
 
+function teamAfterSubstitutions(team,side,events) {
+  const substitutions=events.filter(event=>event.team===side&&event.type==='substitution'&&event.outgoing);
+  if(!substitutions.length)return team;
+  return {...team,lineup:team.lineup.map(entry=>{
+    const change=substitutions.findLast(event=>event.slotId===entry.slot.id);
+    return change?{...entry,player:change.player}:entry;
+  })};
+}
+
 /** Five-minute blocks, split at causal incidents. No final score is drawn up front.
  * A substitution represents a small freshness recovery: this dataset has no bench.
  * Stoppage time adds exposure; extra time adds exposure with reduced freshness. */
@@ -533,10 +542,11 @@ function kickoffGoals(team, opponent, settings) {
     * (settings.redDefenseExposure ?? 1.08) ** (opponent.suspensionVacancies ?? 0);
 }
 
-function simulateStatefulMatch(home,away,rng,{knockout=false,extraTimeAllowed=true,stoppageTimeAllowed=false,extraTimeTrigger=null,neutral=true,mode=null,settings}){
+function simulateStatefulMatch(home,away,rng,{knockout=false,extraTimeAllowed=true,stoppageTimeAllowed=false,extraTimeTrigger=null,neutral=true,mode=null,settings,matchChanges=[]}){
   home={...home,[SIMULATION_METRICS]:effectiveMetrics(home,settings)};
   away={...away,[SIMULATION_METRICS]:effectiveMetrics(away,settings)};
   const teams=[home,away],sides=['home','away'];
+
   const baseline=[kickoffGoals(home,away,settings),kickoffGoals(away,home,settings)];
   const venue=!neutral && mode!=='world-cup'?1+(settings.homeAdvantage??.06):1;
   baseline[0]*=venue;
@@ -621,9 +631,31 @@ function simulateStatefulMatch(home,away,rng,{knockout=false,extraTimeAllowed=tr
       for(let i=0;i<goals;i++)addGoal(side,Math.max(1,from+rng()*(to-from)));
     }
   };
+  function applyTouchlineChange(change) {
+    const side=change.side, team=teams[side];
+    let lineup=team.lineup, reserves=team.reserves ?? [], tacticalProfile=team.tacticalProfile;
+    if(change.playerId){
+      const incoming=reserves.find(entry=>entry.player.id===change.playerId);
+      const outgoing=lineup.find(entry=>entry.slot.id===change.slotId);
+      if (!incoming || !outgoing || reds[side].has(outgoing.player.id)) return;
+      lineup=lineup.map(entry=>entry===outgoing?{...incoming,slot:outgoing.slot}:entry);
+      reserves=reserves.filter(entry=>entry!==incoming);
+      freshness[side]+=(settings.substitutionRecovery??.02);
+      events.push({type:'substitution',team:sides[side],minute:change.minute,player:incoming.player,outgoing:outgoing.player,slotId:change.slotId,x:.5,y:.5});
+    } else {
+      tacticalProfile=change.profile;
+      events.push({type:'tactics',team:sides[side],minute:change.minute,style:change.style});
+    }
+    const updated={...team,lineup,reserves,tacticalProfile,strength:calculateTeam(lineup,settings)};
+    delete updated[SIMULATION_METRICS];
+    teams[side]={...updated,[SIMULATION_METRICS]:effectiveMetrics(updated,settings)};
+    baseline[0]=kickoffGoals(teams[0],teams[1],settings)*venue;
+    baseline[1]=kickoffGoals(teams[1],teams[0],settings);
+  }
   const period=(start,end,extra)=>{
     const agenda=plan(start,end,extra);let time=start;
     for(let block=start;block<end;block+=5){
+      if(!extra) for(const change of matchChanges) if(change.minute===block) applyTouchlineChange(change);
       const until=Math.min(end,block+5);
       while(agenda.length && agenda[0].at<=until){const event=agenda.shift();segment(time,event.at,extra);time=event.at;incident(event,agenda);}
       segment(time,until,extra);time=until;
@@ -821,7 +853,8 @@ export function resolveKnockoutTie(first, second, home, away, rng, settings=LEGA
   let winnerId = aggregate[0] > aggregate[1] ? home.id : aggregate[1] > aggregate[0] ? away.id : null;
   let result = {...second.result};
   if (!winnerId) {
-    const penalties = settings.modelVersion>=6?shootout(withoutDismissed(home,'home',second.result.events),withoutDismissed(away,'away',second.result.events),rng,settings):shootout(home,away,rng,settings);
+    const eligible=(team,side)=>withoutDismissed(teamAfterSubstitutions(team,side,result.events),side,result.events);
+    const penalties = settings.modelVersion>=6?shootout(eligible(home,'home'),eligible(away,'away'),rng,settings):shootout(home,away,rng,settings);
     winnerId = penalties.score[0] > penalties.score[1] ? home.id : away.id;
     result = {...result, winnerId, penalties:penalties.score,
       events:[...result.events, ...penalties.events.map(event => ({...event, minute:result.duration}))]};
@@ -857,7 +890,7 @@ export function upgradeChampionsTournament(tournament) {
   return next;
 }
 
-function playCupRound(tournament) {
+function playCupRound(tournament, changesForMatch) {
   const next = {...tournament, matches:tournament.matches.map(match => ({...match})),
     bracket:tournament.bracket.map(stage => ({...stage, ties:stage.ties.map(tie => ({...tie}))}))};
   const rng = mulberry32(next.rngState);
@@ -874,7 +907,7 @@ function playCupRound(tournament) {
     const matchRng = next.independentFixtures ? mulberry32(hashSeed(`${next.seed}:${match.id}`)) : rng;
     match.result = simulateMatch(home, away, matchRng, {knockout:match.stage === 'final',
       extraTimeAllowed:match.stage === 'final' || match.leg === 2,
-      stoppageTimeAllowed:true, extraTimeTrigger:aggregateDrawNeedsExtraTime, neutral:!!match.neutral,mode:next.mode,settings:next.settings});
+      stoppageTimeAllowed:true, extraTimeTrigger:aggregateDrawNeedsExtraTime, neutral:!!match.neutral,mode:next.mode,settings:next.settings,matchChanges:changesForMatch(match)});
     if (match.stage === 'final') {
       tie.winnerId = match.result.winnerId;
       tie.aggregate = [match.result.homeGoals, match.result.awayGoals];
@@ -1012,10 +1045,10 @@ export function upgradeCareerChampionsBracket(tournament) {
 }
 
 /** Play one group round or one knockout stage; input remains untouched. */
-export function playNextRound(tournament) {
+export function playNextRound(tournament, changesForMatch = () => []) {
   if (tournament.complete) return tournament;
   tournament = upgradeChampionsTournament(tournament);
-  if (tournament.mode === 'copa-do-brasil' || tournament.knockoutFormat === 'two-legged' && tournament.progressRound >= (tournament.groupRounds || 3)) return playCupRound(tournament);
+  if (tournament.mode === 'copa-do-brasil' || tournament.knockoutFormat === 'two-legged' && tournament.progressRound >= (tournament.groupRounds || 3)) return playCupRound(tournament, changesForMatch);
   const next = { ...tournament, teams: [...tournament.teams], matches: tournament.matches.map(match => ({ ...match })), groups: tournament.groups.map(group => ({ ...group, teamIds: [...group.teamIds], standings: group.standings.map(row => ({ ...row })) })), bracket: tournament.bracket.map(stage => ({ ...stage, matches: [...stage.matches] })) };
   const rng = mulberry32(next.rngState);
   const league = next.mode === 'brasileirao';
@@ -1031,7 +1064,7 @@ export function playNextRound(tournament) {
     const [home, away] = prepareFixtureTeams(next, match);
     const matchRng = next.independentFixtures ? mulberry32(hashSeed(`${next.seed}:${match.id}`)) : rng;
     match.result = simulateMatch(home, away, matchRng, { knockout: !league && !groupRound,
-      stoppageTimeAllowed:['champions','world-cup'].includes(next.mode),neutral:!!match.neutral || next.mode==='world-cup',mode:next.mode,settings: next.settings });
+      stoppageTimeAllowed:['champions','world-cup'].includes(next.mode),neutral:!!match.neutral || next.mode==='world-cup',mode:next.mode,settings: next.settings,matchChanges:changesForMatch(match) });
   });
   next.progressRound += 1;
   next.rngState = rng.getState();
