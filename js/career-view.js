@@ -441,7 +441,7 @@ function overview(career, ui, rows, live) {
   const calendar = !liveMatch && fixture && !resume ? careerCalendarMonth(career) : null;
   if (!liveMatch && !fixture) return seasonEnd(career, ui, position, seasonFinish, earnedChampions);
   const match = liveMatch ? matchScoreboard(career, ui, live, liveMatch) : fixture
-    ? `<header class="career-fixture-heading">${title('Próxima partida', round)}</header>
+    ? `<header class="career-fixture-heading">${title(resume ? 'Partida pausada' : 'Próxima partida', round)}</header>
       <div class="career-matchup career-fixture">${fixture.map((id, index) => `${index ? '<span class="career-fixture-separator" aria-hidden="true">×</span>' : ''}
         <div ${matchClubStyle(career, id)}><span class="career-fixture-crest">${clubBadge(career, id, ui)}</span><strong>${esc(careerClub(career, id).nome)}</strong>${matchVenue(index === 0, championsFixture?.neutral)}</div>`).join('')}</div>
       <div class="career-fixture-actions">${calendar?.next?.date > calendar?.today ? button('Próximo jogo','career-advance-to-fixture') : ''}${button(resume ? 'Continuar partida' : 'Simular partida', action, id, true)}</div>`

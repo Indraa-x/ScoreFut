@@ -1244,8 +1244,7 @@ body > .career-drag-avatar {
 }
 .career-matchup > div { min-width: 0; }
 .career-columns > .career-match-preview {
-  display: flex;
-  flex-direction: column;
+  align-self: start;
   background-image: radial-gradient(ellipse at 50% 0, var(--accent-soft), transparent 70%);
 }
 .career-fixture-heading {
@@ -1254,7 +1253,7 @@ body > .career-drag-avatar {
   text-align: left;
 }
 .career-fixture-heading .career-competition-round { flex-wrap: wrap; justify-content: flex-start; }
-.career-matchup.career-fixture { margin: auto 0 0; padding: clamp(18px, 4vw, 40px) 0 18px; }
+.career-match-preview > .career-fixture { margin: 0; padding: clamp(16px, 2vw, 26px) 0 16px; }
 .career-fixture > div {
   align-content: center;
   align-self: stretch;
@@ -1306,7 +1305,6 @@ body > .career-drag-avatar {
   border-radius: 50%;
   font-size: 16px;
 }
-.career-match-preview > .btn-primary { width: min(100%, 230px); margin: 0 auto auto; }
 .career-lineup-preview .career-card-heading > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .career-lineup-preview .career-squad-overall { font-size: clamp(19px, 3vw, 26px); }
 .career-lineup-preview .career-pitch { width: min(100%, 300px); container-type: inline-size; }
