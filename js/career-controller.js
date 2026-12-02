@@ -116,25 +116,28 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
     const reserves = (team.reserves ?? []).filter(({player}) =>
       !startingIds.has(player.id) && !team.banned?.includes(player.id) && !previousPlayers.has(player.id) && !playerInjured(career, player.id));
     const pendingSlots = new Set(swaps.filter(change => change.minute > playedMinute).map(change => change.slotId));
-    const slots = team.lineup.map(entry => ({
+    const field = team.lineup.map(entry => ({
       ...entry,
       player: substitutions.findLast(change => change.slotId === entry.slot.id)?.player ?? entry.player,
+      scheduled: pendingSlots.has(entry.slot.id),
       replacements: reserves.filter(reserve => positionFit(reserve.player, entry.slot) !== null)
         .sort((a,b) => positionFit(a.player,entry.slot) - positionFit(b.player,entry.slot) || b.player.ovr - a.player.ovr),
-    })).filter(({slot,player,replacements}) => replacements.length && !pendingSlots.has(slot.id) && !redCards.has(player.id));
+    })).filter(({player}) => !redCards.has(player.id));
+    const slots = field.filter(({scheduled,replacements}) => !scheduled && replacements.length);
     const activeStyle = changes.findLast(change => change.style)?.style ?? careerStyle(career);
-    return {career, match, replay, playedMinute, minute, activeStyle, changes, champions, side, slots, swaps};
+    return {career, match, replay, playedMinute, minute, activeStyle, changes, champions, side, field, slots, swaps};
   }
   function drawTouchline(action, value) {
     const context = touchlineContext();
     if (!context || !touchlinePanel) return;
     const content = modal.querySelector('#modal-content');
-    const previous = [...content.querySelectorAll('.career-touchline-players')].map(list=>list.scrollTop);
+    const previousScroll = content.querySelector('.career-touchline-players')?.scrollTop ?? 0;
+    const dialogScroll = modal.scrollTop;
     content.innerHTML = renderCareerTouchline(context, touchlinePanel, ui);
     revealCachedPortraits(content);
-    content.querySelectorAll('.career-touchline-players').forEach((list,index) => {
-      if (action !== 'career-touchline-pane' && !(action === 'career-touchline-out' && index === 1)) list.scrollTop = previous[index] ?? 0;
-    });
+    const reserves = content.querySelector('.career-touchline-players');
+    if (reserves && action !== 'career-touchline-pane' && action !== 'career-touchline-out') reserves.scrollTop = previousScroll;
+    if (action !== 'career-touchline-pane') modal.scrollTop = dialogScroll;
     const focused = [...content.querySelectorAll('[data-action]')]
       .find(button => button.dataset.action === action && button.dataset.value === value);
     (focused ?? content.querySelector('[aria-pressed="true"]'))?.focus({preventScroll:true});

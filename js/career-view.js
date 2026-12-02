@@ -500,8 +500,10 @@ export function renderCareerSale({player, price, changesLineup, proposalId, buye
 }
 
 export function renderCareerTouchline(context, panel, ui) {
+  const crest = clubBadge(context.career, CAREER_TEAM, ui);
   return renderTouchline(context, panel, ui, {
     portrait: player => rosterPortrait(player, ui),
+    token: player => playerToken(player, crest, 'career-squad-token', playerPortrait(player, 'career-token-photo', 72)),
     team: id => ({name: careerClub(context.career,id).nome, badge: clubBadge(context.career,id,ui)}),
   });
 }
