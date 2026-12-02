@@ -1,7 +1,7 @@
 import {escapeHtml as esc} from './html.js';
 import {DEVELOPMENT_PLANS, playerDevelopment, developmentThreshold, developmentLocked} from './career-development.js';
 
-export const DEVELOPMENT_FILTERS = {all: 'Todos', youth: 'Sub-23', injured: 'Lesionados'};
+export const DEVELOPMENT_FILTERS = {all: 'Todos', injured: 'Lesionados'};
 const planDesign = {
   technique: {label: 'Técnica', icon: 'ball', hint: 'Aumentar o OVR', detail: 'Acumule experiência para chegar ao próximo OVR.'},
   potential: {label: 'Potencial', icon: 'chart', hint: 'Ampliar o teto', detail: 'Quatro sessões aumentam o potencial em 1 ponto.'},
@@ -16,8 +16,8 @@ export function developmentView(career, input = {}) {
   const search = input.search ?? '';
   const all = career.roster.map(player => ({player, state: playerDevelopment(career, player)}))
     .sort((a, b) => b.state.injury - a.state.injury || (a.state.age ?? 50) - (b.state.age ?? 50) || b.player.ovr - a.player.ovr);
-  const rows = all.filter(({player, state}) => (filter !== 'youth' || state.age !== null && state.age <= 23)
-    && (filter !== 'injured' || state.injury > 0) && normalize(player.nome).includes(normalize(search)));
+  const rows = all.filter(({player, state}) => (filter !== 'injured' || state.injury > 0)
+    && normalize(player.nome).includes(normalize(search)));
   const selected = rows.find(row => row.player.id === input.selectedId) ?? rows[0] ?? null;
   const plan = selected?.state.injury ? 'recovery' : ['potential','form','intense'].includes(input.plan) ? input.plan : selected?.state.formLoss ? 'form' : 'technique';
   const preset = DEVELOPMENT_PLANS[plan];
@@ -36,7 +36,7 @@ export function renderDevelopmentPanel(career, ui, input, {portrait, crest, mone
   const view = developmentView(career, input);
   const {all, rows, selected, plan, preset, trained, blocked, filter, search} = view;
   const injured = all.filter(row => row.state.injury > 0).length;
-  const filterCount = key => key === 'all' ? all.length : all.filter(({state}) => key === 'youth' ? state.age !== null && state.age <= 23 : state.injury > 0).length;
+  const filterCount = key => key === 'all' ? all.length : injured;
   return `<section class="career-card panel career-development" aria-labelledby="career-development-title">
     <header class="career-dev-heading"><div><span class="eyebrow accent">Treinos e recuperação</span><h2 id="career-development-title">Desenvolvimento do elenco</h2></div>
       ${injured ? `<span class="career-dev-injury-count">${ui.icon('shield')}${injured} ${injured === 1 ? 'lesionado' : 'lesionados'}</span>` : `<span class="career-dev-squad-count">${ui.icon('users')}${all.length} jogadores</span>`}

@@ -13,9 +13,10 @@ test('the training workspace filters accents, selects a visible athlete and hand
   const found=developmentView(c,{search:'felipe chavez',selectedId:'missing'});
   assert.equal(found.rows.length,1);
   assert.equal(found.selected.player.id,p.id);
-  assert.ok(developmentView(c,{filter:'youth'}).rows.every(row=>row.state.age!==null&&row.state.age<=23));
+  assert.equal(developmentView(c,{filter:'youth'}).rows.length,c.roster.length);
   assert.equal(developmentView(c,{filter:'injured'}).selected,null);
   const html=renderCareerDevelopment(c,ui,{search:'<script>not a player</script>'});
+  assert.deepEqual([...html.matchAll(/data-action="career-development-filter" data-value="([^"]+)"/g)].map(match=>match[1]),['all','injured']);
   assert.match(html,/Nenhum jogador encontrado/);
   assert.match(html,/Escolha um jogador/);
   assert.doesNotMatch(html,/<script>/);
