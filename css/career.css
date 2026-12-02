@@ -2018,7 +2018,12 @@ html[data-theme="dark"] .career-club-stage[data-league="premier"] :is(.career-se
 .career-calendar-page .career-calendar-days { gap:5px; }
 .career-calendar-page .career-calendar-day { min-height:92px; padding:7px 5px; gap:6px; border-radius:7px; }
 .career-calendar-page .career-calendar-day > span:first-child { align-self:flex-start; font-size:12px; }
-.career-calendar-page .career-calendar-day-crest { width:28px; height:28px; }
+.career-calendar-page .career-calendar-day-crest {
+  width:min(36px,100%);
+  height:auto;
+  aspect-ratio:1;
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
+}
 .career-calendar-page .career-calendar-day b { font-size:14px; }
 .career-calendar-page .career-calendar-day.is-match:not(.is-win):not(.is-loss):not(.is-draw) b { font-size:9px; }
 .career-calendar-day-view { padding:18px; background:var(--surface-alt); border:1px solid var(--border); border-radius:10px; }
@@ -2042,7 +2047,7 @@ html[data-theme="dark"] .career-club-stage[data-league="premier"] :is(.career-se
  .career-calendar-page .career-calendar-month h3 { font-size:16px; }
  .career-calendar-page .career-calendar-days { gap:3px; }
  .career-calendar-page .career-calendar-day { min-height:74px; padding:5px 3px; gap:4px; }
- .career-calendar-page .career-calendar-day-crest { width:24px; height:24px; }
+ .career-calendar-page .career-calendar-day-crest { width:min(29px,100%); }
  .career-calendar-page .career-calendar-day b { font-size:12px; }
  .career-calendar-page .career-calendar-day.is-match:not(.is-win):not(.is-loss):not(.is-draw) b { font-size:8px; }
 }
