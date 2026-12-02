@@ -131,6 +131,7 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
     const content = modal.querySelector('#modal-content');
     const previous = [...content.querySelectorAll('.career-touchline-players')].map(list=>list.scrollTop);
     content.innerHTML = renderCareerTouchline(context, touchlinePanel, ui);
+    revealCachedPortraits(content);
     content.querySelectorAll('.career-touchline-players').forEach((list,index) => {
       if (action !== 'career-touchline-pane' && !(action === 'career-touchline-out' && index === 1)) list.scrollTop = previous[index] ?? 0;
     });
@@ -525,9 +526,7 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
     const next = app.querySelector('.career-development');
     const list = next.querySelector('[data-development-list]');
     if (list) list.scrollTop = listScroll;
-    next.querySelectorAll('[data-career-portrait]').forEach(img => {
-      if (img.complete && img.naturalWidth) img.classList.add('is-loaded');
-    });
+    revealCachedPortraits(next);
     if (editing) {
       const input = next.querySelector('#career-development-search');
       input.focus({preventScroll: true});
@@ -773,11 +772,16 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
     event.preventDefault();
     event.stopImmediatePropagation();
   }, true);
-  app.addEventListener('load', event => {
-    if (event.target.hasAttribute?.('data-career-portrait')) {
-      event.target.classList.add('is-loaded');
-    }
-  }, true);
+  function revealCachedPortraits(container) {
+    container.querySelectorAll('img[data-career-portrait]').forEach(img => {
+      if (img.complete && img.naturalWidth) img.classList.add('is-loaded');
+    });
+  }
+  function revealPortrait({target}) {
+    if (target.hasAttribute?.('data-career-portrait')) target.classList.add('is-loaded');
+  }
+  app.addEventListener('load', revealPortrait, true);
+  modal?.addEventListener?.('load', revealPortrait, true);
   app.addEventListener('change', event => {
     if (app.dataset.screen !== 'career') return;
     const field = event.target;

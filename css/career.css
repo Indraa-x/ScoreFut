@@ -2164,10 +2164,10 @@ html[data-theme="dark"] .career-calendar-day:is([data-competition="champions"],[
 .career-touchline-player-column h3 { padding:10px 12px; border-bottom:1px solid var(--border); font-size:12px; }
 .career-touchline-players { display:grid; align-content:start; gap:3px; max-height:260px; overflow:auto; padding:5px; scrollbar-width:thin; }
 .career-touchline-player {
-  display:grid; grid-template-columns:32px minmax(0,1fr) auto; text-align:left; align-items:center; gap:8px;
+  display:grid; grid-template-columns:40px minmax(0,1fr) auto; text-align:left; align-items:center; gap:8px;
   padding:5px 8px; min-width:0; background:none; border:1px solid transparent; border-radius:7px;
 }
-.career-touchline-player .career-roster-avatar { width:32px; height:32px; }
+.career-touchline-player .career-roster-avatar { width:40px; height:40px; }
 .career-touchline-player strong { display:block; overflow-wrap:anywhere; line-height:1.16; font-size:12px; }
 .career-touchline-player small { display:block; color:var(--muted); font-size:10px; }
 .career-touchline-player > b { color:var(--green); font-variant-numeric:tabular-nums; }
@@ -2190,8 +2190,8 @@ html[data-theme="dark"] .career-calendar-day:is([data-competition="champions"],[
   .career-touchline-tactics { grid-template-columns:1fr; gap:6px; }
   .career-touchline-tactic { min-height:57px; padding:7px 9px; }
   .career-touchline-subs { gap:6px; }
-  .career-touchline-player { grid-template-columns:25px minmax(0,1fr); gap:5px; padding:4px; }
-  .career-touchline-player .career-roster-avatar { width:25px; height:25px; }
+  .career-touchline-player { grid-template-columns:32px minmax(0,1fr); gap:5px; padding:4px; }
+  .career-touchline-player .career-roster-avatar { width:32px; height:32px; }
   .career-touchline-player > b { display:none; }
   .career-touchline-player strong { font-size:11px; }
   .career-touchline-score { grid-template-columns:20px auto 20px; gap:2px 5px; padding:6px; }
