@@ -1,5 +1,5 @@
 import {advanceCareerCalendar, migrateCareerCalendar, calendarAddDays, careerCalendarMonth, careerCalendarEvents, careerCalendarToday, careerCalendarPending, calendarValidDay} from './career-calendar.js';
-import {matchTeams, positionFit} from './engine.js';
+import {MAX_MATCH_SUBSTITUTIONS, matchTeams, positionFit} from './engine.js';
 import {playerInjured, trainCareerPlayer} from './career-development.js';
 import {developmentView, DEVELOPMENT_FILTERS} from './career-development-view.js';
 import {
@@ -183,7 +183,7 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
       const {slotId,playerId} = touchlinePanel;
       const outgoing = slots.find(({slot})=>slot.id===slotId);
       const incoming = outgoing?.replacements.find(({player})=>player.id===playerId);
-      if (swaps.length >= 5 || !outgoing || !incoming) return;
+      if (swaps.length >= MAX_MATCH_SUBSTITUTIONS || !outgoing || !incoming) return;
       change = {minute,side,slotId,playerId};
       label = incoming.player.nome + ' no lugar de ' + outgoing.player.nome;
     }

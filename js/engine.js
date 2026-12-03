@@ -16,6 +16,7 @@ export const POSITION_MAP = Object.freeze({
 });
 
 export const TEAM_SIZE = 11;
+export const MAX_MATCH_SUBSTITUTIONS = 5;
 const ROLE_ALIASES = Object.freeze({ GK: 'GOL', CB: 'ZAG', RB: 'LD', LB: 'LE', DM: 'VOL', CDM: 'VOL', CM: 'MC', AM: 'MEI', CAM: 'MEI', RM: 'MD', LM: 'ME', LW: 'PE', RW: 'PD', SS: 'SA', ST: 'CA' });
 const normalizeRole = role => ROLE_ALIASES[String(role).toUpperCase()] || String(role).toUpperCase();
 
@@ -546,6 +547,7 @@ function simulateStatefulMatch(home,away,rng,{knockout=false,extraTimeAllowed=tr
   home={...home,[SIMULATION_METRICS]:effectiveMetrics(home,settings)};
   away={...away,[SIMULATION_METRICS]:effectiveMetrics(away,settings)};
   const teams=[home,away],sides=['home','away'];
+  const substitutionsUsed=[0,0];
 
   const baseline=[kickoffGoals(home,away,settings),kickoffGoals(away,home,settings)];
   const venue=!neutral && mode!=='world-cup'?1+(settings.homeAdvantage??.06):1;
@@ -635,11 +637,13 @@ function simulateStatefulMatch(home,away,rng,{knockout=false,extraTimeAllowed=tr
     const side=change.side, team=teams[side];
     let lineup=team.lineup, reserves=team.reserves ?? [], tacticalProfile=team.tacticalProfile;
     if(change.playerId){
+      if (substitutionsUsed[side] >= MAX_MATCH_SUBSTITUTIONS) return;
       const incoming=reserves.find(entry=>entry.player.id===change.playerId);
       const outgoing=lineup.find(entry=>entry.slot.id===change.slotId);
       if (!incoming || !outgoing || reds[side].has(outgoing.player.id)) return;
       lineup=lineup.map(entry=>entry===outgoing?{...incoming,slot:outgoing.slot}:entry);
       reserves=reserves.filter(entry=>entry!==incoming);
+      substitutionsUsed[side]++;
       freshness[side]+=(settings.substitutionRecovery??.02);
       events.push({type:'substitution',team:sides[side],minute:change.minute,player:incoming.player,outgoing:outgoing.player,slotId:change.slotId,x:.5,y:.5});
     } else {

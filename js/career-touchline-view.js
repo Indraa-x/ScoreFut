@@ -1,4 +1,5 @@
 import {CAREER_STYLES} from './career.js';
+import {MAX_MATCH_SUBSTITUTIONS} from './engine.js';
 import {escapeHtml as esc} from './html.js';
 import {formatMatchClock, scoreAt} from './match-motion.js';
 
@@ -41,7 +42,7 @@ function substitutionPitch(context, selected, ui, token) {
     <div class="career-pitch career-touchline-pitch" role="group" aria-label="Jogadores em campo">
       ${ui.pitchLines()}
       ${context.field.map(({slot, player, scheduled, replacements}) => {
-        const disabled = context.swaps.length >= 5 || scheduled || !replacements.length;
+        const disabled = context.swaps.length >= MAX_MATCH_SUBSTITUTIONS || scheduled || !replacements.length;
         const label = player.nome + ' · ' + slot.label;
         const title = scheduled ? label + ' · Troca programada' : label;
         return `<button type="button" class="career-pitch-player career-touchline-marker" style="left:${slot.x}%;top:${slot.y}%"
@@ -55,17 +56,17 @@ function substitutionPitch(context, selected, ui, token) {
 }
 
 export function renderTouchline(context, panel, ui, {team, portrait, token}) {
-  const {match, playedMinute, minute, activeStyle, slots, swaps} = context;
+  const {match, playedMinute, activeStyle, slots, swaps} = context;
   const substitution = panel.pane === 'sub';
   const replacementOptions = slots.find(({slot}) => slot.id === panel.slotId)?.replacements ?? [];
   const outgoing = slots.find(({slot}) => slot.id === panel.slotId);
   const incoming = replacementOptions.find(({player}) => player.id === panel.playerId);
   const [home, away] = [team(match.homeId), team(match.awayId)];
   const [homeScore, awayScore] = scoreAt(match.result, playedMinute);
-  const canConfirm = substitution ? swaps.length < 5 && Boolean(outgoing && incoming) : panel.style !== activeStyle;
+  const canConfirm = substitution ? swaps.length < MAX_MATCH_SUBSTITUTIONS && Boolean(outgoing && incoming) : panel.style !== activeStyle;
   const summary = panel.message || (substitution && outgoing && incoming
     ? `${incoming.player.nome} entra no lugar de ${outgoing.player.nome}.`
-    : `Mudanças a partir dos ${minute}′.`);
+    : '');
   return `<section class="career-touchline" aria-labelledby="modal-title">
     <header class="career-touchline-header">
       <div class="career-touchline-heading"><span><i aria-hidden="true"></i> Jogo pausado</span><h2 id="modal-title">Comando da partida</h2></div>
@@ -79,14 +80,14 @@ export function renderTouchline(context, panel, ui, {team, portrait, token}) {
       ${control('career-touchline-pane','sub',ui.icon('subs')+' Substituições','',substitution)}
     </div>
     <div class="career-touchline-body">
-      ${substitution ? `<div class="career-touchline-subs-head"><h3>Escolha a troca</h3><span>${swaps.length} de 5 usadas</span></div>
+      ${substitution ? `<div class="career-touchline-subs-head"><h3>Escolha a troca</h3><span>${swaps.length} de ${MAX_MATCH_SUBSTITUTIONS} usadas</span></div>
         <div class="career-touchline-subs">
           ${substitutionPitch(context, panel.slotId, ui, token)}
-          ${playerPicker({options: replacementOptions.map(({player})=>({player,key:player.id,position:player.tags[0]})), action:'career-touchline-in', selected:panel.playerId, portrait, label:'Reservas', hint:swaps.length >= 5 ? 'Você usou todas as substituições.' : 'Toque em um jogador no campinho para ver quem pode entrar.'})}
+          ${playerPicker({options: replacementOptions.map(({player})=>({player,key:player.id,position:player.tags[0]})), action:'career-touchline-in', selected:panel.playerId, portrait, label:'Reservas', hint:swaps.length >= MAX_MATCH_SUBSTITUTIONS ? 'Você usou todas as substituições.' : 'Toque em um jogador no campinho para ver quem pode entrar.'})}
         </div>` : tacticPicker(activeStyle, panel.style, ui)}
     </div>
     <div class="career-touchline-footer">
-      <p role="status">${esc(summary)}</p>
+      ${summary ? `<p role="status">${esc(summary)}</p>` : ''}
       <div class="career-touchline-actions">
         ${control('close-modal', '', 'Voltar ao jogo', 'btn btn-outline')}
         <button type="button" class="btn btn-primary" data-action="career-touchline-apply"${canConfirm ? '' : ' disabled'}>${substitution ? 'Confirmar troca' : 'Aplicar tática'}</button>

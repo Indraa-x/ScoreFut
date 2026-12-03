@@ -2196,7 +2196,7 @@ html[data-theme="dark"] .career-calendar-day:is([data-competition="champions"],[
   padding:14px 24px; border-top:1px solid var(--border);
 }
 .career-touchline-footer p { flex:1 1 190px; color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
-.career-touchline-actions { display:flex; gap:7px; flex-wrap:wrap; }
+.career-touchline-actions { display:flex; gap:7px; flex-wrap:wrap; margin-inline-start:auto; }
 .career-touchline-tactic,.career-touchline-player { transition:background .16s,border-color .16s; }
 .career-touchline :is(.career-touchline-tactic,.career-touchline-player,.career-touchline-tabs button):focus-visible { outline-offset:-2px; }
 @media (hover:hover) {
