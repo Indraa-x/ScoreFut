@@ -1059,8 +1059,8 @@ body > .career-drag-avatar {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
 }
 .career-scoring-position { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; font-weight: 600; }
 .career-standings-scorers .career-roster-avatar {
@@ -1089,8 +1089,8 @@ body > .career-drag-avatar {
   height: clamp(32px, 4.5vw, 46px);
 }
 .career-standings-scorers .career-table-team .career-scoring-crest > :is(.career-season-crest, .career-crest, .club-badge) {
-  width: 20px;
-  height: 20px;
+  width: 100%;
+  height: 100%;
 }
 .career-table-wrap tr.career-own-row:not(.career-relegation-row) > :first-child { box-shadow: inset 3px 0 var(--green); }
 .career-standings-primary strong {
