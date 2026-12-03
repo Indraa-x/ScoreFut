@@ -1052,7 +1052,17 @@ body > .career-drag-avatar {
 .career-standings:not(:has(input[value="scorers"]:checked)) #career-standings-scorers,
 .career-standings:has(input[value="scorers"]:checked) .career-standings-clubs { display: none; }
 .career-standings-scorers > p { margin: 12px 4px 0; font-size: 12px; }
-.career-scoring-club { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; font-weight: 500; }
+.career-scoring-details { min-width: 0; }
+.career-scoring-name { display: flex; align-items: center; gap: 5px; }
+.career-scoring-name > span:first-child { min-width: 0; }
+.career-scoring-crest {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.career-scoring-position { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; font-weight: 600; }
 .career-standings-scorers .career-roster-avatar {
   flex: none;
   width: clamp(32px, 4.5vw, 44px);
@@ -1072,10 +1082,15 @@ body > .career-drag-avatar {
 .career-table-wrap > .career-table thead th:first-child { width: clamp(36px, 7.5vw, 64px); }
 .career-table-wrap > .career-table th[scope="row"] { width: auto; }
 .career-standings-clubs .career-table-wrap thead th:nth-child(n + 3) { width: 8%; }
-.career-standings-scorers .career-table thead th:last-child { width: 76px; }
+.career-standings-scorers .career-table { min-width: 0; }
+.career-standings-scorers .career-table thead th:last-child { width: clamp(48px, 10vw, 76px); }
 .career-table-wrap .career-table-team :is(.career-season-crest, .career-crest, .club-badge) {
   width: clamp(32px, 4.5vw, 46px);
   height: clamp(32px, 4.5vw, 46px);
+}
+.career-standings-scorers .career-table-team .career-scoring-crest > :is(.career-season-crest, .career-crest, .club-badge) {
+  width: 20px;
+  height: 20px;
 }
 .career-table-wrap tr.career-own-row:not(.career-relegation-row) > :first-child { box-shadow: inset 3px 0 var(--green); }
 .career-standings-primary strong {

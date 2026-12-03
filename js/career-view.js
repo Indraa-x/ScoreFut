@@ -186,6 +186,9 @@ function scorerPlayer(career, {name, clubId, playerId}) {
   if (clubPlayer || !playerId) return clubPlayer;
 
   // A transferred player may have left the squad where the goals were scored.
+  const transferred = career.roster.find(matches) ??
+    career.transferDeals?.find(({player}) => matches(player))?.player;
+  if (transferred) return transferred;
   const candidates = careerMarketCatalog().offers.filter(({player}) => matches(player));
   return candidates.length === 1 ? candidates[0].player : {id: playerId};
 }
@@ -200,9 +203,19 @@ function scoringLeaders(career, ui) {
         const {name, clubId, goals} = scorer;
         if (goals !== players[index - 1]?.goals) rank = index + 1;
         const club = clubId === CAREER_TEAM ? career.name : careerClub(career, clubId).nome;
+        const player = scorerPlayer(career, scorer);
+        const position = player?.tags?.[0];
+        const crest = `<span class="career-scoring-crest" role="img" aria-label="${esc(club)}" title="${esc(club)}">${clubBadge(career, clubId, ui)}</span>`;
         return `<tr>
           <td>${rank}</td>
-          <th scope="row"><span class="career-table-team">${rosterPortrait(scorerPlayer(career, scorer), ui)}<span>${esc(name)}<small class="career-scoring-club">${esc(club)}</small></span></span></th>
+          <th scope="row">
+            <span class="career-table-team">${rosterPortrait(player, ui)}
+              <span class="career-scoring-details">
+                <span class="career-scoring-name"><span>${esc(name)}</span>${crest}</span>
+                ${position ? `<small class="career-scoring-position">${esc(position)}</small>` : ''}
+              </span>
+            </span>
+          </th>
           <td class="career-standings-primary"><strong>${goals}</strong></td>
         </tr>`;
       }).join('')}</tbody>
