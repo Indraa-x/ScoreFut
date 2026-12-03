@@ -1,7 +1,6 @@
 import {assetUrl} from './asset-url.js';
 import {escapeHtml as esc} from './html.js';
 import {CAREER_LEAGUES, careerLeague, careerSeasonLabel, careerSeasonTeam} from '../data/career-leagues.js';
-import {CALENDAR_CREST_BOUNDS} from '../data/career-2026/calendar-crest-bounds.js';
 import {careerPortraitUrl} from '../data/career-2026/player-portraits.js';
 import {startsInChampions} from '../data/career-2026/champions-qualifiers.js';
 
@@ -12,18 +11,6 @@ export function seasonCrest(league, index = 0) {
   const rows = league.crestRows ?? 4;
   const y = Math.floor(index / 6) * 100 / (rows - 1);
   return `<span class="career-season-crest" aria-hidden="true" style="background-image:url('${assetUrl(league.sheet)}');background-size:600% ${rows * 100}%;background-position:${x}% ${y}%"></span>`;
-}
-
-export function seasonCrestFit(club) {
-  const bounds = CALENDAR_CREST_BOUNDS[club?.leagueId]?.[club.crestIndex];
-  if (!bounds) return '';
-  const [left, top, right, bottom] = bounds;
-  const cellSize = 64;
-  const visibleSize = Math.max(right - left, bottom - top);
-  const scale = (cellSize * .94 / visibleSize).toFixed(4);
-  const x = (cellSize - left - right) * 50 / cellSize;
-  const y = (cellSize - top - bottom) * 50 / cellSize;
-  return ` style="--career-crest-fit-scale:${scale};--career-crest-fit-x:${x}%;--career-crest-fit-y:${y}%"`;
 }
 
 function leagueCard(item, selected, ui) {

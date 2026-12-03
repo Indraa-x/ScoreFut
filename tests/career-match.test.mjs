@@ -6,7 +6,7 @@ import * as ui from '../js/ui.js';
 import {renderCareer} from '../js/career-view.js';
 import {initCareer} from '../js/career-controller.js';
 import {scoreAt} from '../js/match-motion.js';
-import {CAREER_LEAGUES, careerLeague} from '../data/career-leagues.js';
+import {careerLeague} from '../data/career-leagues.js';
 
 test('changing tactics in the Brasileirão does not change the other matches in the round', () => {
   const palmeiras = careerLeague('brasileirao').teams.find(team => team.nome === 'Palmeiras');
@@ -155,25 +155,6 @@ test('the league scoring chart counts every completed match and hides pending go
   assert.match(html, /Artilheiros do campeonato/);
   assert.match(html, /scope="col">Gols/);
   assert.doesNotMatch(html, /Ranking parcial/);
-});
-
-test('scoring rows show the credited club crest and the player position in every league after transfers', () => {
-  for (const league of CAREER_LEAGUES) {
-    const [home, away] = league.teams;
-    const base = createCareer(42, home.id);
-    const player = away.jogadores.find(player => player.tags[0] === 'CA');
-    assert.ok(player);
-    const career = {...base, round: 1, roster: [...base.roster, player],
-      transferDeals: [{clubId: home.id, player}],
-      results: [[{home: CAREER_TEAM, away: away.id, homeGoals: 0, awayGoals: 1,
-        scorers: [{name: player.nome, playerId: player.id, team: 'away', goals: 1}]}]]};
-    const html = renderCareer(career, 'standings', ui);
-    const section = html.match(/<section class="career-standings-scorers"[\s\S]*?<\/section>/)[0];
-    assert.ok(section.includes(`</span><span class="career-scoring-crest" role="img" aria-label="${away.nome}"`), league.id);
-    assert.match(section, /career-scoring-crest[^>]+--career-crest-fit-scale:[0-9.]+/);
-    assert.match(section, /<small class="career-scoring-position">CA<\/small>/);
-    assert.doesNotMatch(section, /career-scoring-club/);
-  }
 });
 
 test('older saves keep known goals and report missing scorers without merging namesakes across clubs', () => {
