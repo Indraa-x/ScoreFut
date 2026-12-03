@@ -2158,15 +2158,23 @@ html[data-theme="dark"] .career-calendar-day:is([data-competition="champions"],[
 }
 .career-touchline-tactic-icon {
   grid-row:span 2; display:grid; place-items:center; width:36px; height:36px;
-  border-radius:8px; background:var(--elevated); color:var(--muted);
+  border-radius:8px;
+  background:color-mix(in srgb,var(--tactic-icon-color) 15%,var(--surface));
+  color:var(--tactic-icon-color);
 }
+.career-touchline-tactic[data-value="balanced"] { --tactic-icon-color: light-dark(#157447, #62df9b); }
+.career-touchline-tactic[data-value="attacking"] { --tactic-icon-color: light-dark(#bc3f31, #ff806d); }
+.career-touchline-tactic[data-value="defensive"] { --tactic-icon-color: light-dark(#245eb4, #82b9ff); }
+.career-touchline-tactic[data-value="counter"] { --tactic-icon-color: light-dark(#8c5c04, #f4c858); }
 .career-touchline-tactic strong { min-width:0; overflow-wrap:anywhere; }
 .career-touchline-tactic small { grid-area:2 / 2 / auto / -1; color:var(--muted); font-size:11px; }
 .career-touchline-applied { color:var(--green); font-size:10px; }
 .career-touchline-tactic[aria-pressed="true"] {
   background:var(--accent-soft); border-color:color-mix(in srgb,var(--green) 64%,var(--border));
 }
-.career-touchline-tactic[aria-pressed="true"] .career-touchline-tactic-icon { color:var(--green); }
+.career-touchline-tactic[aria-pressed="true"] .career-touchline-tactic-icon {
+  background:color-mix(in srgb,var(--tactic-icon-color) 23%,var(--surface));
+}
 .career-touchline-footer {
   display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:9px;
   padding:14px 24px; border-top:1px solid var(--border);
