@@ -34,11 +34,12 @@ test('all leagues get varied domestic dates, midweek Champions and the correct s
     assert.equal(new Set(events.map(e=>e.date)).size,events.length);
     const leagueDays=new Set(events.filter(e=>e.competition==='league').map(e=>new Date(e.date+'T00:00:00Z').getUTCDay()));
     if (league.rounds) {
-      assert.deepEqual(events.map(e => e.date), league.rounds.map(([date]) => '2026-' + date));
+      for(const [index,[date]] of league.rounds.entries()){
+        assert.ok(Math.abs(Date.parse(events[index].date)-Date.parse('2026-'+date))<=2*86400000);
+      }
       assert.ok(events.every(e => e.competition === 'league'));
-    } else {
-      assert.ok(leagueDays.size>=3);
     }
+    assert.ok(leagueDays.size>=4);
     for(const event of events.filter(e=>e.competition==='champions'))assert.ok([2,3].includes(new Date(event.date+'T00:00:00Z').getUTCDay()));
     for(let index=1;index<events.length;index++)assert.ok((Date.parse(events[index].date)-Date.parse(events[index-1].date))/86400000>=3);
     assert.equal(careerCalendarRange(c).start.slice(0,4),'2026');
@@ -178,12 +179,31 @@ test('existing campaigns keep completed dates and results while future fixtures 
   for(const e of careerCalendarEvents(next))assert.equal(dates.get(e.key),e.date);
 });
 
+test('migrating a fixed Argentine calendar keeps completed and in-progress fixtures in place',()=>{
+  const league=CAREER_LEAGUES.find(item=>item.id==='argentina');
+  let career=createCareer(55,league.teams[0].id);
+  const first=prepareCareerRound(career);
+  career=commitCareerRound({...career,replay:{...first,minute:first.tournament.userMatches[0].result.duration}});
+  const oldSchedule=league.rounds.map(([day])=>'2026-'+day);
+  career={...career,replay:prepareCareerRound(career),calendar:{season:1,version:2,day:oldSchedule[1]}};
+  const updated=migrateCareerCalendar(career);
+  const events=careerCalendarEvents(updated);
+  assert.deepEqual(events.slice(0,2).map(event=>event.date),oldSchedule.slice(0,2));
+  assert.deepEqual(updated.results,career.results);
+  assert.equal(updated.replay,career.replay);
+  assert.ok(events[2].date>oldSchedule[1]);
+  assert.ok(events.slice(2).some((event,index)=>event.date!==oldSchedule[index+2]));
+  assert.equal(migrateCareerCalendar(updated),updated);
+});
+
 test('every club gets repeatable varied dates without changing the actual order of fixtures',()=>{
   for(const league of CAREER_LEAGUES)for(const club of league.teams){
     const c=createCareer(14,club.id),events=careerCalendarEvents(c);
     assert.deepEqual(careerCalendarEvents(JSON.parse(JSON.stringify(c))),events);
     const domestic=events.filter(e=>e.competition==='league');
-    if (!league.rounds) assert.ok(new Set(domestic.map(e=>new Date(e.date+'T00:00:00Z').getUTCDay())).size>=3);
+    const days=domestic.map(event=>new Date(event.date+'T00:00:00Z').getUTCDay());
+    assert.ok(new Set(days).size>=4,club.id);
+    assert.ok(days.every((day,i)=>day!==days[i-1]),club.id);
     assert.deepEqual(domestic.map(e=>e.round),Array.from({length:domestic.length},(_,i)=>i+1));
     for(let i=1;i<events.length;i++)assert.ok(Date.parse(events[i].date)-Date.parse(events[i-1].date)>=3*86400000);
   }

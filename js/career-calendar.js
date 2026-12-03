@@ -1,5 +1,5 @@
 import {
-  CAREER_TEAM, CAREER_CHAMPIONS_MATCHDAYS, careerFixtures, careerChampionsFixture, careerNextCompetition,
+  CAREER_TEAM, CAREER_CALENDAR_VERSION, CAREER_CHAMPIONS_MATCHDAYS, careerFixtures, careerChampionsFixture, careerNextCompetition,
   prepareCareerRound, commitCareerRound, prepareCareerChampionsMatch, commitCareerChampionsMatch,
   updateCareerTransferOffers,
 } from './career.js';
@@ -14,19 +14,16 @@ export function calendarValidDay(day) {
     && Number.isFinite(Date.parse(day+'T00:00:00Z')) && iso(Date.parse(day+'T00:00:00Z')) === day;
 }
 
-// Campaign dates follow the existing fixture order, not a live federation calendar.
+// League dates are placed around the campaign's round anchors.
 export function careerCalendarRange(career) {
   const year=2025+career.season, european=career.leagueId && career.leagueId!=='brasileirao';
   const rounds=careerLeague(career.leagueId)?.rounds;
-  if(rounds){
-    const first=year+'-'+rounds[0][0],last=year+'-'+rounds.at(-1)[0];
-    return {first,start:calendarAddDays(first,-3),end:calendarAddDays(last,4)};
-  }
   const anchor=new Date(Date.UTC(year,european?7:0,european?15:24));
-  const first=iso(anchor.getTime()+((6-anchor.getUTCDay()+7)%7)*DAY);
+  const first=rounds ? year+'-'+rounds[0][0] : iso(anchor.getTime()+((6-anchor.getUTCDay()+7)%7)*DAY);
   const stored=career.calendar?.season===career.season?career.calendar.schedule:null;
   const last=stored?[...stored.league,...stored.champions].filter(calendarValidDay).sort().at(-1):null;
-  const end=calendarAddDays(first,7*(careerFixtures(career).length-1)+4);
+  const end=rounds ? calendarAddDays(year+'-'+rounds.at(-1)[0],4)
+    : calendarAddDays(first,7*(careerFixtures(career).length-1)+4);
   return {first,start:calendarAddDays(first,-3),end:last&&last>end?last:end};
 }
 function legacyFixtureDay(first, competition, round) {
@@ -34,7 +31,8 @@ function legacyFixtureDay(first, competition, round) {
     : ((CAREER_CHAMPIONS_MATCHDAYS[round-1]??(30+(round-10)*2))-1)*7+3);
 }
 const scheduleHash = value => [...String(value)].reduce((hash,char)=>(Math.imul(hash,31)+char.charCodeAt(0))>>>0,7);
-function calendarSchedule(career) {
+// Reconstruct dates from saves created before schedules were persisted.
+function previousCalendarSchedule(career) {
   const range=careerCalendarRange(career),saved=career.calendar?.season===career.season?career.calendar:null;
   if(saved?.version===2&&saved.schedule)return saved.schedule;
   const rounds=careerLeague(career.leagueId)?.rounds;
@@ -79,11 +77,69 @@ function calendarSchedule(career) {
   }
   return {league,champions};
 }
+const weekday = date => new Date(date+'T00:00:00Z').getUTCDay();
+
+function variedLeagueDay(anchor, preferred, earliest, deadline, lastWeekday) {
+  const candidates = [-2,-1,0,1,2].map(offset => ({date:calendarAddDays(anchor,offset),offset}))
+    .filter(({date}) => date >= earliest && (!deadline || date <= deadline))
+    .sort((a,b) => Math.abs(a.offset-preferred)-Math.abs(b.offset-preferred));
+  const different = candidates.find(({date}) => weekday(date) !== lastWeekday);
+  if(candidates.length)return different?.date ?? candidates[0].date;
+  const preferredDate=calendarAddDays(anchor,preferred);
+  if(deadline && deadline>=earliest && preferredDate>deadline)return deadline;
+  return preferredDate<earliest?earliest:preferredDate;
+}
+
+function calendarSchedule(career) {
+  const {start,first}=careerCalendarRange(career);
+  const saved=career.calendar?.season===career.season?career.calendar:null;
+  if(saved?.version===CAREER_CALENDAR_VERSION && saved.schedule)return saved.schedule;
+
+  const oldCampaign=saved?.version!==CAREER_CALENDAR_VERSION &&
+    (career.round>0 || saved?.day || careerCalendarPending(career));
+  const previous=oldCampaign?previousCalendarSchedule(career):null;
+  const rounds=careerLeague(career.leagueId)?.rounds;
+  const hash=scheduleHash(career.seed+':'+career.clubId+':'+career.season);
+  const pattern=[-1,1,0,2,-2,1,0,-1,2,0,1,-2];
+  const entries=careerFixtures(career).map((_,index)=>({
+    competition:'league', index, order:(index+1)*2,
+    anchor:rounds ? first.slice(0,4)+'-'+rounds[index][0] : calendarAddDays(first,index*7),
+    fixed:previous && (index<career.round || career.replay?.season===career.season && career.replay.round===index)
+      ? previous.league[index] : null,
+  }));
+  if(career.champions){
+    const played=new Set(career.champions.tournament?.matches.filter(match=>match.result).map(match=>match.round));
+    const active=career.champions.replay?.match?.round;
+    CAREER_CHAMPIONS_MATCHDAYS.forEach((round,index)=>{
+      entries.push({competition:'champions',index,order:round*2+1,
+        anchor:calendarAddDays(first,(round-1)*7+3+(hash+index+1)%2),
+        fixed:previous && (played.has(index+1) || active===index+1) ? previous.champions[index] : null});
+    });
+  }
+
+  entries.sort((a,b)=>a.order-b.order);
+  const schedule={league:[],champions:[]};
+  let cursor=previous&&calendarValidDay(saved?.day)&&saved.day>start?saved.day:start;
+  let lastWeekday=null;
+  for(const [index,entry] of entries.entries()){
+    const earliest=calendarAddDays(cursor,3);
+    const next=entries[index+1];
+    const deadline=next?.competition==='champions'?calendarAddDays(next.fixed??next.anchor,-3):null;
+    const date=entry.fixed ?? (entry.competition==='champions'
+      ? (entry.anchor<earliest?earliest:entry.anchor)
+      : variedLeagueDay(entry.anchor,pattern[(hash+entry.index)%pattern.length],earliest,deadline,lastWeekday));
+    if(date>cursor)cursor=date;
+    if(entry.competition==='league')lastWeekday=weekday(date);
+    schedule[entry.competition][entry.index]=date;
+  }
+  return schedule;
+}
+
 export function migrateCareerCalendar(career) {
-  if(career.calendar?.season===career.season&&career.calendar.version===2)return career;
+  if(career.calendar?.season===career.season&&career.calendar.version===CAREER_CALENDAR_VERSION)return career;
   const schedule=calendarSchedule(career);
   const day=career.calendar?.season===career.season&&calendarValidDay(career.calendar.day)?career.calendar.day:undefined;
-  return {...career,calendar:{season:career.season,version:2,schedule,...(day?{day}:{})}};
+  return {...career,calendar:{season:career.season,version:CAREER_CALENDAR_VERSION,schedule,...(day?{day}:{})}};
 }
 export function careerCalendarEvents(career) {
   const schedule=calendarSchedule(career);
