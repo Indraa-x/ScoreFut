@@ -1062,6 +1062,7 @@ body > .career-drag-avatar {
         color-mix(in srgb, var(--scoring-club-secondary) 42%, var(--text)));
       background-clip: text;
       color: transparent;
+      filter: saturate(1.85);
     }
   }
 }
