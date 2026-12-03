@@ -1052,7 +1052,7 @@ body > .career-drag-avatar {
 .career-standings:not(:has(input[value="scorers"]:checked)) #career-standings-scorers,
 .career-standings:has(input[value="scorers"]:checked) .career-standings-clubs { display: none; }
 .career-standings-scorers > p { margin: 12px 4px 0; font-size: 12px; }
-.career-scoring-club { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; font-weight: 500; }
+.career-scoring-club { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; font-weight: 750; }
 @supports (background-clip: text) and (color: color-mix(in srgb, white, black)) {
   @media (forced-colors: none) {
     .career-scoring-club {
