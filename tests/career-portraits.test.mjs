@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {CAREER_LEAGUES, careerCalendarYearLeague} from '../data/career-leagues.js';
 import {EA_PORTRAIT_IDS, EA_PORTRAIT_UNAVAILABLE} from '../data/career-2026/ea-portraits.js';
 import {BRAZIL_PORTRAITS} from '../data/career-2026/brasileirao-portraits.js';
+import {ARGENTINA_PORTRAITS} from '../data/career-2026/argentina-portraits.js';
 import {careerPortraitUrl} from '../data/career-2026/player-portraits.js';
 const europe = CAREER_LEAGUES.filter(league => !careerCalendarYearLeague(league.id)).flatMap(league => league.teams.flatMap(team => team.jogadores));
 const brazil = CAREER_LEAGUES.find(league => league.id === 'brasileirao').teams;
@@ -40,5 +41,16 @@ test('Bahia uses its 19 matched EA portraits while the other Brazilian clubs kee
       const portrait = BRAZIL_PORTRAITS.get(`${player.id}/${player.camisa}`) ?? BRAZIL_PORTRAITS.get(player.id);
       if (portrait) assert.equal(careerPortraitUrl(player), `https://img.a.transfermarkt.technology/portrait/medium/${portrait}?lm=4711`);
     }
+  }
+});
+
+test('Argentine clubs use their verified Transfermarkt portraits across the career views', () => {
+  const argentina = CAREER_LEAGUES.find(league => league.id === 'argentina');
+  const catalog = new Set(argentina.teams.flatMap(team => team.jogadores.map(player => player.id)));
+  assert.ok(argentina.teams.every(team => team.jogadores.some(player => ARGENTINA_PORTRAITS.has(player.id))));
+  for (const [id, file] of ARGENTINA_PORTRAITS) {
+    assert.ok(catalog.has(id));
+    assert.match(file, /^\d+-\d+\.(?:jpe?g|png|webp)$/i);
+    assert.equal(careerPortraitUrl({id}), `https://img.a.transfermarkt.technology/portrait/medium/${file}?lm=4711`);
   }
 });
