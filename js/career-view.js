@@ -199,10 +199,13 @@ function scoringLeaders(career, ui) {
       <tbody>${players.slice(0, 10).map((scorer, index) => {
         const {name, clubId, goals} = scorer;
         if (goals !== players[index - 1]?.goals) rank = index + 1;
-        const club = clubId === CAREER_TEAM ? career.name : careerClub(career, clubId).nome;
+        const team = careerClub(career, clubId);
+        const club = clubId === CAREER_TEAM ? career.name : team.nome;
+        const [primary, secondary] = team.cores
+          ?? badgeDesigns[Math.max(0, CAREER_CRESTS.indexOf(career.crest))];
         return `<tr>
           <td>${rank}</td>
-          <th scope="row"><span class="career-table-team">${rosterPortrait(scorerPlayer(career, scorer), ui)}<span>${esc(name)}<small class="career-scoring-club">${esc(club)}</small></span></span></th>
+          <th scope="row"><span class="career-table-team">${rosterPortrait(scorerPlayer(career, scorer), ui)}<span>${esc(name)}<small class="career-scoring-club" style="--scoring-club-primary:${esc(primary)};--scoring-club-secondary:${esc(secondary)}">${esc(club)}</small></span></span></th>
           <td class="career-standings-primary"><strong>${goals}</strong></td>
         </tr>`;
       }).join('')}</tbody>
