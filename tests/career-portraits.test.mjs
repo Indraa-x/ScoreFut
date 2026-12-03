@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {CAREER_LEAGUES, careerCalendarYearLeague} from '../data/career-leagues.js';
 import {EA_PORTRAIT_IDS, EA_PORTRAIT_UNAVAILABLE} from '../data/career-2026/ea-portraits.js';
 import {BRAZIL_PORTRAITS} from '../data/career-2026/brasileirao-portraits.js';
+import {ARGENTINA_FC27_PORTRAITS} from '../data/career-2026/argentina-fc27-portraits.js';
 import {ARGENTINA_PORTRAITS} from '../data/career-2026/argentina-portraits.js';
 import {careerPortraitUrl} from '../data/career-2026/player-portraits.js';
 const europe = CAREER_LEAGUES.filter(league => !careerCalendarYearLeague(league.id)).flatMap(league => league.teams.flatMap(team => team.jogadores));
@@ -44,13 +45,20 @@ test('Bahia uses its 19 matched EA portraits while the other Brazilian clubs kee
   }
 });
 
-test('Argentine clubs use their verified Transfermarkt portraits across the career views', () => {
+test('Argentine players prefer the verified FC 27 cutout and retain existing portraits when unavailable', () => {
   const argentina = CAREER_LEAGUES.find(league => league.id === 'argentina');
-  const catalog = new Set(argentina.teams.flatMap(team => team.jogadores.map(player => player.id)));
-  assert.ok(argentina.teams.every(team => team.jogadores.some(player => ARGENTINA_PORTRAITS.has(player.id))));
+  const players = new Map(argentina.teams.flatMap(team => team.jogadores.map(player => [player.id, player])));
+  assert.equal(ARGENTINA_FC27_PORTRAITS.size, 864);
+  assert.ok(argentina.teams.every(team => team.jogadores.some(player => ARGENTINA_FC27_PORTRAITS.has(player.id))));
+  for (const [id, eaId] of ARGENTINA_FC27_PORTRAITS) {
+    assert.equal(players.get(id)?.ratingKind, 'career-fc27');
+    assert.equal(careerPortraitUrl(players.get(id)), `https://ratings-images-prod.pulse.ea.com/FC27/components/players/p${eaId}.webp`);
+  }
   for (const [id, file] of ARGENTINA_PORTRAITS) {
-    assert.ok(catalog.has(id));
+    assert.ok(players.has(id));
     assert.match(file, /^\d+-\d+\.(?:jpe?g|png|webp)$/i);
-    assert.equal(careerPortraitUrl({id}), `https://img.a.transfermarkt.technology/portrait/medium/${file}?lm=4711`);
+    if (!ARGENTINA_FC27_PORTRAITS.has(id)) {
+      assert.equal(careerPortraitUrl(players.get(id)), `https://img.a.transfermarkt.technology/portrait/medium/${file}?lm=4711`);
+    }
   }
 });

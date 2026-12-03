@@ -1,3 +1,4 @@
+import {ARGENTINA_FC27_PORTRAITS} from './argentina-fc27-portraits.js';
 import {ARGENTINA_PORTRAITS} from './argentina-portraits.js';
 import {BRAZIL_PORTRAITS} from './brasileirao-portraits.js';
 import {EA_PORTRAIT_IDS, EA_PORTRAIT_UNAVAILABLE} from './ea-portraits.js';
@@ -207,14 +208,18 @@ const legacyIds = new Map([
   ['yussuf-poulsen', 207791],
 ]);
 
+const fc27Portrait = eaId => `https://ratings-images-prod.pulse.ea.com/FC27/components/players/p${eaId}.webp`;
+
 export function careerPortraitUrl(player) {
   const {id: playerId, camisa} = player;
+  const argentinaEaId = ARGENTINA_FC27_PORTRAITS.get(playerId);
+  if (argentinaEaId) return fc27Portrait(argentinaEaId);
   const argentinaPortrait = ARGENTINA_PORTRAITS.get(playerId);
   if (argentinaPortrait) return `https://img.a.transfermarkt.technology/portrait/medium/${argentinaPortrait}?lm=4711`;
   if (/^https:\/\/a\.espncdn\.com\/i\/headshots\/soccer\/players\/full\/\d+\.png$/.test(player.portraitUrl)) return player.portraitUrl;
   if (EA_PORTRAIT_IDS.has(playerId)) {
     return EA_PORTRAIT_UNAVAILABLE.has(playerId) ? null :
-      `https://ratings-images-prod.pulse.ea.com/FC27/components/players/p${EA_PORTRAIT_IDS.get(playerId)}.webp`;
+      fc27Portrait(EA_PORTRAIT_IDS.get(playerId));
   }
   const portrait = BRAZIL_PORTRAITS.get(`${playerId}/${camisa}`) ?? BRAZIL_PORTRAITS.get(playerId);
   if (portrait) return `https://img.a.transfermarkt.technology/portrait/medium/${portrait}?lm=4711`;
