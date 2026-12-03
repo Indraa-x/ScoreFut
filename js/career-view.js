@@ -310,17 +310,22 @@ function matchScoreboard(career, ui, live, match) {
     <div class="match-score-goals career-live-goals" data-match-goals data-home-name="${esc(homeName)}" data-away-name="${esc(awayName)}"
       aria-label="Autores dos gols" aria-live="polite">${renderMatchGoals(result, live.matchMinute, {home: homeName, away: awayName})}</div>
     ${ended ? button('Avançar', 'career-match-return', '', true) : renderMatchSpeed(live.matchSpeed, ui.icon, 'career-match-speed',
-      button('Simular até o fim', 'career-match-finish', '', true))}
-    ${!ended && !deciding && live.matchMinute < 90 ? `<div class="career-match-management">${button('Tática','career-live-open','tactics')}${button('Substituir','career-live-open','sub')}</div>${live.touchline ? `<p class="career-match-management-status" role="status">${esc(live.touchline)}</p>` : ''}` : ''}`;
+      button('Simular até o fim', 'career-match-finish', '', true))}`;
 }
 
-function careerLiveField(career, ui, live, match) {
+function careerLiveField(ui, live, match) {
+  const ended = matchHasEnded(live, match);
+  const canChangeTactics = !ended && !penaltyProgress(live, match).playing && live.matchMinute < 90;
   return `<section class="career-card panel career-live-field" aria-label="Simulação da partida">
       <div class="career-card-heading">
         <h2>Campinho</h2>
-        <span class="career-match-status${matchHasEnded(live, match) ? '' : ' is-live'}">${matchHasEnded(live, match) ? 'Encerrada' : 'Em jogo'}</span>
+        <span class="career-match-status${ended ? '' : ' is-live'}">${ended ? 'Encerrada' : 'Em jogo'}</span>
       </div>
       ${renderLivePitch(live, {esc, icon: ui.icon, pitchLines: ui.pitchLines})}
+      ${canChangeTactics ? `<div class="career-match-management">
+        ${button('Tática', 'career-live-open', 'tactics')}
+        ${live.touchline ? `<p class="career-match-management-status" role="status">${esc(live.touchline)}</p>` : ''}
+      </div>` : ''}
     </section>`;
 }
 
@@ -452,7 +457,7 @@ function overview(career, ui, rows, live) {
   return `<div class="career-columns">
     <section class="career-card panel career-match${!liveMatch && fixture ? ' career-match-preview' : ''}">${match}
     </section>
-    ${liveMatch ? careerLiveField(career, ui, live, liveMatch) : `<section class="career-card panel career-lineup-preview">
+    ${liveMatch ? careerLiveField(ui, live, liveMatch) : `<section class="career-card panel career-lineup-preview">
       <div class="career-card-heading">
         <div><h2>Escalação titular</h2><span class="career-pill">${FORMATIONS[career.formation].name}</span></div>
         <span class="career-squad-overall">${Math.round(calculateTeam(picks).overall)} <small>OVR</small></span>
@@ -503,12 +508,9 @@ export function renderCareerSale({player, price, changesLineup, proposalId, buye
 }
 
 export function renderCareerTouchline(context, panel, ui) {
-  const crest = clubBadge(context.career, CAREER_TEAM, ui);
-  return renderTouchline(context, panel, ui, {
-    portrait: player => rosterPortrait(player, ui),
-    token: player => playerToken(player, crest, 'career-squad-token', playerPortrait(player, 'career-token-photo', 72)),
-    team: id => ({name: careerClub(context.career,id).nome, badge: clubBadge(context.career,id,ui)}),
-  });
+  return renderTouchline(context, panel, ui, id => ({
+    name: careerClub(context.career, id).nome, badge: clubBadge(context.career, id, ui),
+  }));
 }
 
 function squad(career, ui, {selectedId = null} = {}) {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {CAREER_STYLES, CAREER_TEAM, reviseCareerRound, advanceCareerSeason, careerFixtures, careerScorers, careerTable, careerTopScorers, changeCareerStyle, commitCareerRound, createCareer, prepareCareerRound} from '../js/career.js';
 import {expectedGoals, positionFit} from '../js/engine.js';
 import * as ui from '../js/ui.js';
-import {renderCareer} from '../js/career-view.js';
+import {renderCareer, renderCareerTouchline} from '../js/career-view.js';
 import {initCareer} from '../js/career-controller.js';
 import {scoreAt} from '../js/match-motion.js';
 import {careerLeague} from '../data/career-leagues.js';
@@ -190,8 +190,13 @@ test('career plays in the lineup panel with speed and finish controls grouped un
   assert.match(kickoff, /data-value="overview" aria-current="page">.*<span>Visão geral<\/span><\/button>/);
   assert.match(kickoff, /Mandante<\/small><\/div>\s*<div class="score-center">\s*<div class="score-numbers"[\s\S]*?class="match-clock-row"[\s\S]*?Visitante/);
   assert.match(kickoff, /class="score-clock">00:00<\/span>/);
-  assert.match(kickoff, /class="career-card panel career-match"[\s\S]*?<div class="live-controls">[\s\S]*?aria-label="Velocidade da partida"[\s\S]*?data-action="career-match-finish"[^>]*>Simular até o fim<\/button><\/div>\s*<div class="career-match-management">/);
-  assert.match(kickoff, /career-live-field[\s\S]*?data-live-pitch/);
+  assert.match(kickoff, /class="career-card panel career-match"[\s\S]*?<div class="live-controls">[\s\S]*?aria-label="Velocidade da partida"[\s\S]*?data-action="career-match-finish"[^>]*>Simular até o fim<\/button><\/div>\s*<\/section>/);
+  assert.match(kickoff, /career-live-field[\s\S]*?data-live-pitch[\s\S]*?career-match-management[\s\S]*?data-action="career-live-open"[^>]*>Tática/);
+  assert.doesNotMatch(kickoff, /Substituir/);
+  const tactics = renderCareerTouchline({career, match: replay.tournament.userMatches[0], playedMinute: 0, activeStyle: 'balanced'},
+    {style: 'attacking'}, ui);
+  assert.match(tactics, /Aplicar tática/);
+  assert.doesNotMatch(tactics, /Substituições|career-touchline-(pane|in|out)/);
   assert.doesNotMatch(kickoff, /Último resultado|career-pitch-player|data-action="career-match-return"/);
   assert.equal(kickoff.match(/data-match-player/g).length, 22);
   assert.match(kickoff, /data-action="career-match-speed" data-value="4"[^>]*aria-pressed="true"/);

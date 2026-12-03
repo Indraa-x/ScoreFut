@@ -1,5 +1,4 @@
 import {advanceCareerCalendar, migrateCareerCalendar, calendarAddDays, careerCalendarMonth, careerCalendarEvents, careerCalendarToday, careerCalendarPending, calendarValidDay} from './career-calendar.js';
-import {MAX_MATCH_SUBSTITUTIONS, matchTeams, positionFit} from './engine.js';
 import {playerInjured, trainCareerPlayer} from './career-development.js';
 import {developmentView, DEVELOPMENT_FILTERS} from './career-development-view.js';
 import {
@@ -88,11 +87,10 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
   let touchlinePanel = null;
   modal?.addEventListener?.('close', () => {
     if (!touchlinePanel) return;
-    const launcher = touchlinePanel.launcher;
     touchlinePanel = null;
     if (tab !== 'overview' || live.screen !== 'match') return;
     render();
-    app.querySelector(`[data-action="career-live-open"][data-value="${launcher}"]`)?.focus();
+    app.querySelector('[data-action="career-live-open"]')?.focus();
   });
   function touchlineContext() {
     const match = currentMatch(live);
@@ -105,88 +103,45 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
     if (!replay || minute > 90 || minute >= match.result.duration) return null;
     const changes = replay.matchChanges ?? [];
     const side = match.homeId === CAREER_TEAM ? 0 : 1;
-    const team = matchTeams(live.tournament, match)[side];
-    const sideName = side ? 'away' : 'home';
-    const playedEvents = match.result.events.filter(event => event.team === sideName && event.minute <= playedMinute);
-    const redCards = new Set(playedEvents.filter(event => event.type === 'red').map(event => event.player.id));
-    const substitutions = playedEvents.filter(event => event.type === 'substitution' && event.outgoing);
-    const swaps = changes.filter(change => change.playerId);
-    const startingIds = new Set(team.lineup.map(entry => entry.player.id));
-    const previousPlayers = new Set(swaps.map(change => change.playerId));
-    const reserves = (team.reserves ?? []).filter(({player}) =>
-      !startingIds.has(player.id) && !team.banned?.includes(player.id) && !previousPlayers.has(player.id) && !playerInjured(career, player.id));
-    const pendingSlots = new Set(swaps.filter(change => change.minute > playedMinute).map(change => change.slotId));
-    const field = team.lineup.map(entry => ({
-      ...entry,
-      player: substitutions.findLast(change => change.slotId === entry.slot.id)?.player ?? entry.player,
-      scheduled: pendingSlots.has(entry.slot.id),
-      replacements: reserves.filter(reserve => positionFit(reserve.player, entry.slot) !== null)
-        .sort((a,b) => positionFit(a.player,entry.slot) - positionFit(b.player,entry.slot) || b.player.ovr - a.player.ovr),
-    })).filter(({player}) => !redCards.has(player.id));
-    const slots = field.filter(({scheduled,replacements}) => !scheduled && replacements.length);
     const activeStyle = changes.findLast(change => change.style)?.style ?? careerStyle(career);
-    return {career, match, replay, playedMinute, minute, activeStyle, changes, champions, side, field, slots, swaps};
+    return {career, match, replay, playedMinute, minute, activeStyle, changes, champions, side};
   }
   function drawTouchline(action, value) {
     const context = touchlineContext();
     if (!context || !touchlinePanel) return;
     const content = modal.querySelector('#modal-content');
-    const previousScroll = content.querySelector('.career-touchline-players')?.scrollTop ?? 0;
     const dialogScroll = modal.scrollTop;
     content.innerHTML = renderCareerTouchline(context, touchlinePanel, ui);
-    revealCachedPortraits(content);
-    const reserves = content.querySelector('.career-touchline-players');
-    if (reserves && action !== 'career-touchline-pane' && action !== 'career-touchline-out') reserves.scrollTop = previousScroll;
-    if (action !== 'career-touchline-pane') modal.scrollTop = dialogScroll;
+    modal.scrollTop = dialogScroll;
     const focused = [...content.querySelectorAll('[data-action]')]
       .find(button => button.dataset.action === action && button.dataset.value === value);
     (focused ?? content.querySelector('[aria-pressed="true"]'))?.focus({preventScroll:true});
   }
-  function openTouchline(pane) {
-    if (!modal || modal.open || !['tactics','sub'].includes(pane)) return;
+  function openTouchline() {
+    if (!modal || modal.open) return;
     const context = touchlineContext();
     if (!context) { toast('O tempo para mudanças terminou.'); return; }
     pauseMatch();
-    touchlinePanel = {pane, launcher:pane, style:context.activeStyle, slotId:null, playerId:null, message:''};
+    touchlinePanel = {style:context.activeStyle, message:''};
     drawTouchline();
     modal.showModal();
-    modal.querySelector('.career-touchline-tabs [aria-pressed="true"]')?.focus({preventScroll:true});
+    modal.querySelector('.career-touchline-tactic[aria-pressed="true"]')?.focus({preventScroll:true});
   }
-  function chooseTouchline(action, value) {
-    if (!touchlinePanel || !modal?.open) return;
-    const context = touchlineContext();
-    if (!context) return;
-    const panel = touchlinePanel;
-    if (action === 'career-touchline-pane' && ['tactics','sub'].includes(value)) panel.pane = value;
-    else if (action === 'career-touchline-style' && Object.hasOwn(CAREER_STYLES,value)) panel.style = value;
-    else if (action === 'career-touchline-out' && context.slots.some(({slot})=>slot.id===value)) {
-      panel.slotId = value;
-      panel.playerId = null;
-    } else if (action === 'career-touchline-in' && context.slots.find(({slot})=>slot.id===panel.slotId)
-      ?.replacements.some(({player})=>player.id===value)) panel.playerId = value;
-    else return;
-    panel.message = '';
-    drawTouchline(action,value);
+  function chooseTouchlineStyle(style) {
+    if (!touchlinePanel || !modal?.open || !Object.hasOwn(CAREER_STYLES,style)) return;
+    touchlinePanel.style = style;
+    touchlinePanel.message = '';
+    drawTouchline('career-touchline-style',style);
   }
   function applyTouchline() {
     if (!touchlinePanel || !modal?.open) return;
     const context = touchlineContext();
     if (!context) return;
-    const {career,match,replay,minute,changes,champions,side,slots,swaps,activeStyle} = context;
-    let change, label;
-    if (touchlinePanel.pane === 'tactics') {
-      const style = touchlinePanel.style;
-      if (!Object.hasOwn(CAREER_STYLES,style) || style === activeStyle) return;
-      change = {minute,side,style,profile:CAREER_STYLES[style].profile ?? null};
-      label = CAREER_STYLES[style].name;
-    } else {
-      const {slotId,playerId} = touchlinePanel;
-      const outgoing = slots.find(({slot})=>slot.id===slotId);
-      const incoming = outgoing?.replacements.find(({player})=>player.id===playerId);
-      if (swaps.length >= MAX_MATCH_SUBSTITUTIONS || !outgoing || !incoming) return;
-      change = {minute,side,slotId,playerId};
-      label = incoming.player.nome + ' no lugar de ' + outgoing.player.nome;
-    }
+    const {career,match,replay,minute,changes,champions,side,activeStyle} = context;
+    const {style} = touchlinePanel;
+    if (!Object.hasOwn(CAREER_STYLES,style) || style === activeStyle) return;
+    const {name: label, profile} = CAREER_STYLES[style];
+    const change = {minute,side,style,profile:profile ?? null};
     try {
       const allChanges = [...changes,change];
       const updated = champions ? prepareCareerChampionsMatch(career,allChanges) : reviseCareerRound(replay,allChanges);
@@ -199,7 +154,7 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
       save(next);
       loadMatch(next, champions ? 'champions' : 'league');
       live.touchline = label + ' · ' + minute + '′';
-      Object.assign(touchlinePanel,{slotId:null,playerId:null,message:label+' · '+minute+'′'});
+      touchlinePanel.message = live.touchline;
       drawTouchline('close-modal','');
     } catch (error) {
       touchlinePanel.message = error.message;
@@ -904,10 +859,7 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
       'career-champions-table-detail': () => updateChampionsView('championsTableDetailed', !championsView.championsTableDetailed),
       'career-champions-tie': openChampionsTie,
       'career-live-open': openTouchline,
-      'career-touchline-pane': value => chooseTouchline('career-touchline-pane',value),
-      'career-touchline-style': value => chooseTouchline('career-touchline-style',value),
-      'career-touchline-out': value => chooseTouchline('career-touchline-out',value),
-      'career-touchline-in': value => chooseTouchline('career-touchline-in',value),
+      'career-touchline-style': chooseTouchlineStyle,
       'career-touchline-apply': applyTouchline,
       'career-match-speed': value => {
         const speed = Number(value);
