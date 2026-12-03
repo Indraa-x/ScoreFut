@@ -1059,8 +1059,9 @@ body > .career-drag-avatar {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: clamp(34px, 8vw, 38px);
+  aspect-ratio: 1;
+  overflow: hidden;
 }
 .career-scoring-position { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; font-weight: 600; }
 .career-standings-scorers .career-roster-avatar {
@@ -2043,8 +2044,8 @@ html[data-theme="dark"] .career-club-stage[data-league="premier"] :is(.career-se
   flex:none;
 }
 .career-calendar-page .career-calendar-day-crest > :is(.career-season-crest,.career-crest,.club-badge) { position:absolute; inset:0; }
-.career-calendar-day-crest > .career-season-crest {
-  transform:scale(var(--calendar-crest-scale,1)) translate(var(--calendar-crest-x,0%),var(--calendar-crest-y,0%));
+:is(.career-calendar-day-crest, .career-scoring-crest) > .career-season-crest {
+  transform: scale(var(--career-crest-fit-scale, 1)) translate(var(--career-crest-fit-x, 0%), var(--career-crest-fit-y, 0%));
 }
 .career-calendar-page .career-calendar-day b { font-size:14px; }
 .career-calendar-page .career-calendar-day.is-match:not(.is-win):not(.is-loss):not(.is-draw) b { font-size:9px; }

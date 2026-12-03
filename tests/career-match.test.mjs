@@ -170,6 +170,7 @@ test('scoring rows show the credited club crest and the player position in every
     const html = renderCareer(career, 'standings', ui);
     const section = html.match(/<section class="career-standings-scorers"[\s\S]*?<\/section>/)[0];
     assert.ok(section.includes(`</span><span class="career-scoring-crest" role="img" aria-label="${away.nome}"`), league.id);
+    assert.match(section, /career-scoring-crest[^>]+--career-crest-fit-scale:[0-9.]+/);
     assert.match(section, /<small class="career-scoring-position">CA<\/small>/);
     assert.doesNotMatch(section, /career-scoring-club/);
   }

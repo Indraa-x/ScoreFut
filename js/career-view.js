@@ -10,7 +10,7 @@ import {careerClubStats} from './career.js';
 import {competitionLogo} from '../data/competitions.js';
 import {renderChampionsStages, renderChampionsTieDetails, championsGroup, renderVerticalChampionsBracket} from './champions-view.js';
 import {CAREER_LEAGUES, careerLeague, careerSeasonLabel} from '../data/career-leagues.js';
-import {seasonCrest} from './career-setup-view.js';
+import {seasonCrest, seasonCrestFit} from './career-setup-view.js';
 import {FORMATIONS, ROLE_COMPATIBILITY, calculateTeam} from './engine.js';
 import {CAREER_BRL_PRICE_FACTOR, capCareerPrice, careerMarketCatalog, careerMarketPage, careerPlayerValuation} from './career-market.js';
 import {careerPortraitUrl} from '../data/career-2026/player-portraits.js';
@@ -202,10 +202,11 @@ function scoringLeaders(career, ui) {
       <tbody>${players.slice(0, 10).map((scorer, index) => {
         const {name, clubId, goals} = scorer;
         if (goals !== players[index - 1]?.goals) rank = index + 1;
-        const club = clubId === CAREER_TEAM ? career.name : careerClub(career, clubId).nome;
+        const team = careerClub(career, clubId);
+        const club = clubId === CAREER_TEAM ? career.name : team.nome;
         const player = scorerPlayer(career, scorer);
         const position = player?.tags?.[0];
-        const crest = `<span class="career-scoring-crest" role="img" aria-label="${esc(club)}" title="${esc(club)}">${clubBadge(career, clubId, ui)}</span>`;
+        const crest = `<span class="career-scoring-crest" role="img" aria-label="${esc(club)}" title="${esc(club)}"${seasonCrestFit(team)}>${clubBadge(career, clubId, ui)}</span>`;
         return `<tr>
           <td>${rank}</td>
           <th scope="row">

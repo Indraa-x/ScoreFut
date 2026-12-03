@@ -1,8 +1,7 @@
 import {assetUrl} from './asset-url.js';
 import {competitionLogo} from '../data/competitions.js';
 import {careerLeague, careerSeasonTeam} from '../data/career-leagues.js';
-import {CALENDAR_CREST_BOUNDS} from '../data/career-2026/calendar-crest-bounds.js';
-import {seasonCrest} from './career-setup-view.js';
+import {seasonCrest, seasonCrestFit} from './career-setup-view.js';
 import {escapeHtml as esc} from './html.js';
 import {CAREER_TEAM, careerCompetitionName} from './career.js';
 import {careerCalendarMonth} from './career-calendar.js';
@@ -16,17 +15,6 @@ export function calendarScore(event) {
   const own=home?homeGoals:awayGoals,rival=home?awayGoals:homeGoals;
   return {text:own+'–'+rival,penalties:penalties?(home?penalties:[penalties[1],penalties[0]]).join('–'):null,
     outcome:own>rival?'win':own<rival?'loss':penalties&&winnerId?winnerId===CAREER_TEAM?'win':'loss':'draw'};
-}
-function calendarCrestStyle(club) {
-  const bounds = CALENDAR_CREST_BOUNDS[club?.leagueId]?.[club.crestIndex];
-  if (!bounds) return '';
-  const [left, top, right, bottom] = bounds;
-  const cellSize = 64;
-  const visibleSize = Math.max(right - left, bottom - top);
-  const scale = (cellSize * .94 / visibleSize).toFixed(4);
-  const x = (cellSize - left - right) * 50 / cellSize;
-  const y = (cellSize - top - bottom) * 50 / cellSize;
-  return ` style="--calendar-crest-scale:${scale};--calendar-crest-x:${x}%;--calendar-crest-y:${y}%"`;
 }
 
 function calendarMatchReport(result,ui) {
@@ -57,7 +45,7 @@ export function renderCareerCalendar(career,ui,input={}, {badge,name}) {
       <div class="career-calendar-days" role="group" aria-label="Dias do mês">${days.map(day=>{
         const result=calendarScore(day.event);
         const label=longDate(day.date)+(day.event?' · '+describe(day.event)+(result?' · Seu time '+result.text+(result.penalties?' · Pênaltis '+result.penalties:''):' · A jogar'):' · Sem partida');
-        return `<button type="button" class="career-calendar-day${day.outside?' is-outside':''}${day.event?' is-match is-'+day.event.competition:''}${result?' is-'+result.outcome:''}${day.date===today?' is-today':''}${input.busy&&input.cursor===day.date?' is-advancing':''}" data-action="career-calendar-day" data-value="${day.date}"${day.event?` data-competition="${esc(day.event.competition==='champions'?'champions':career.leagueId??'league')}"`:''} aria-label="${esc(label)}" title="${esc(label)}" aria-pressed="${day.date===selected}"${day.date===today?' aria-current="date"':''}${day.disabled||input.busy?' disabled':''}><span>${day.number}</span>${day.event?`<span class="career-calendar-watermark" aria-hidden="true">${mark(day.event)}</span>`:''}${day.event?`<span class="career-calendar-day-crest" aria-hidden="true"${calendarCrestStyle(careerSeasonTeam(day.event.opponentId))}>${badge(day.event.opponentId)}</span><b>${result?result.text:day.event.competition==='champions'?'UCL':'LIGA'}</b>`:''}</button>`;
+        return `<button type="button" class="career-calendar-day${day.outside?' is-outside':''}${day.event?' is-match is-'+day.event.competition:''}${result?' is-'+result.outcome:''}${day.date===today?' is-today':''}${input.busy&&input.cursor===day.date?' is-advancing':''}" data-action="career-calendar-day" data-value="${day.date}"${day.event?` data-competition="${esc(day.event.competition==='champions'?'champions':career.leagueId??'league')}"`:''} aria-label="${esc(label)}" title="${esc(label)}" aria-pressed="${day.date===selected}"${day.date===today?' aria-current="date"':''}${day.disabled||input.busy?' disabled':''}><span>${day.number}</span>${day.event?`<span class="career-calendar-watermark" aria-hidden="true">${mark(day.event)}</span>`:''}${day.event?`<span class="career-calendar-day-crest" aria-hidden="true"${seasonCrestFit(careerSeasonTeam(day.event.opponentId))}>${badge(day.event.opponentId)}</span><b>${result?result.text:day.event.competition==='champions'?'UCL':'LIGA'}</b>`:''}</button>`;
       }).join('')}</div>
       </div><div class="career-calendar-day-view"><div class="career-calendar-selection" role="status"><span>${longDate(selected)}</span>${chosen?`<div>${badge(chosen.opponentId)}<strong>${esc(name(chosen.opponentId))}</strong>${score?`<b class="is-${score.outcome}">${score.text}</b>`:''}</div><small>${chosen.homeId===CAREER_TEAM?'Em casa':'Fora'} · ${esc(competition(chosen))}${score?.penalties?' · Pênaltis '+score.penalties:''}</small>${calendarMatchReport(chosen.result,ui)}`:'<p>Sem partida marcada.</p>'}</div>
       <button type="button" class="btn btn-primary career-calendar-advance" data-action="career-calendar-advance" data-value="${selected}"${selected<=today||pending||input.busy?' disabled':''}>${ui.icon(input.busy?'clock':'skip')}${input.busy?'Avançando · '+shortDate(input.cursor??today):'Avançar até '+shortDate(selected)}</button>
