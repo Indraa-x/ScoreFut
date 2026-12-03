@@ -566,11 +566,11 @@ function simulateCareerLeagueMatch(home, away, seed, matchChanges) {
 }
 
 // Career budgets and receipts are in thousands of euros.
-const matchBaseIncome = {league: 5_200, group: 7_500, round16: 12_000, quarter: 12_000, semi: 12_000, final: 85_000};
+const matchBaseIncome = {league: 2_500, group: 7_500, round16: 12_000, quarter: 12_000, semi: 12_000, final: 85_000};
 
 function careerMatchIncome(isHome, result, stage = 'league') {
   const base = matchBaseIncome[stage];
-  if (stage === 'final') return base;
+  if (stage === 'final') return result.winnerId === CAREER_TEAM ? base : 40_000;
   return base + (isHome ? 42 : 16)
     + (result.winnerId === CAREER_TEAM ? 26 : result.homeGoals === result.awayGoals ? 13 : 0);
 }
