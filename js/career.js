@@ -202,16 +202,36 @@ export function migrateCareerCurrency(career) {
   };
 }
 
-function updateEstimatedBrazilRatings(career) {
-  let changed = false;
-  const roster = career.roster.map(player => {
-    if (player.ratingKind !== 'career-estimate' || career.development?.players?.[player.id]) return player;
+function updateCatalogRatings(career) {
+  let development = career.development;
+  const updatePlayer = player => {
+    if (player.ratingKind !== 'career-estimate') return player;
     const offer = careerPlayerValuation(player);
-    if (offer?.league.id !== 'brasileirao' || offer.player.ratingKind !== 'career-estimate' || offer.player.ovr === player.ovr) return player;
-    changed = true;
-    return {...player, ovr: offer.player.ovr};
+    const state = development?.players?.[player.id];
+    if (offer?.league.id === 'brasileirao' && offer.player.ratingKind === 'career-estimate' && !state) {
+      return offer.player.ovr === player.ovr ? player : {...player, ovr: offer.player.ovr};
+    }
+    if (offer?.league.id !== 'argentina' || offer.player.ratingKind !== 'career-fc27') return player;
+    const baseOvr = offer.player.ovr;
+    const delta = baseOvr - (state?.baseOvr ?? player.ovr);
+    const ovr = Math.max(40, Math.min(99, player.ovr + delta));
+    if (state) {
+      const updated = {...state, baseOvr, potential: Math.max(ovr, Math.min(99, state.potential + delta))};
+      development = {...development, players: {...development.players, [player.id]: updated}};
+    }
+    return {...player, ovr, ratingKind: 'career-fc27'};
+  };
+  const roster = career.roster.map(updatePlayer);
+  const transferDeals = career.transferDeals?.map(deal => {
+    if (deal.player.ratingKind !== 'career-estimate' || careerPlayerValuation(deal.player)?.league.id !== 'argentina') return deal;
+    const player = updatePlayer(deal.player);
+    return player === deal.player ? deal : {...deal, player};
   });
-  return changed ? {...career, roster} : career;
+  const rosterChanged = roster.some((player, index) => player !== career.roster[index]);
+  const dealsChanged = transferDeals?.some((deal, index) => deal !== career.transferDeals[index]);
+  return rosterChanged || dealsChanged
+    ? {...career, roster, ...(dealsChanged && {transferDeals}), ...(development !== career.development && {development})}
+    : career;
 }
 
 export function migrateCareerRoster(career) {
@@ -221,7 +241,7 @@ export function migrateCareerRoster(career) {
     career = {...career};
     delete career.facilities;
   }
-  if (career.version >= CAREER_VERSION) return updateEstimatedBrazilRatings(career);
+  if (career.version >= CAREER_VERSION) return updateCatalogRatings(career);
   const used = new Set(career.roster.filter(player => !isLegacyPlayer(player)).map(player => player.id));
   const lineup = {...career.lineup};
   const slots = new Map(FORMATIONS[career.formation].slots.map(slot => [lineup[slot.id], slot]));
@@ -239,7 +259,7 @@ export function migrateCareerRoster(career) {
     if (slot) lineup[slot.id] = replacement.id;
     return replacement;
   });
-  return updateEstimatedBrazilRatings({...career, version: CAREER_VERSION, roster, lineup});
+  return updateCatalogRatings({...career, version: CAREER_VERSION, roster, lineup});
 }
 
 export function careerPicks(career) {

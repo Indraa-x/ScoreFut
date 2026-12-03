@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CAREER_LEAGUES, careerCalendarYearLeague} from '../data/career-leagues.js';
-import {CAREER_TEAM, careerFixtures, careerPicks, createCareer, prepareCareerRound} from '../js/career.js';
+import {CAREER_TEAM, careerFixtures, careerPicks, createCareer, migrateCareerRoster, prepareCareerRound} from '../js/career.js';
 import {positionFit} from '../js/engine.js';
 
 test('all modern clubs have eleven compatible starters and valid league fixtures', () => {
@@ -39,6 +39,22 @@ test('European OVRs come from EA and South American estimates are explicitly fla
   assert.ok(CAREER_LEAGUES.filter(item => !careerCalendarYearLeague(item.id)).every(item => players(item.id).every(player => player.ratingKind === 'career-fc27')));
   assert.ok(players('brasileirao').some(player => player.ratingKind === 'career-fc27'));
   assert.ok(players('brasileirao').some(player => player.ratingKind === 'career-estimate'));
-  assert.equal(players('argentina').length, 1153);
-  assert.ok(players('argentina').every(player => player.ratingKind === 'career-estimate'));
+  const argentina = players('argentina');
+  assert.equal(argentina.filter(player => player.ratingKind === 'career-fc27').length, 875);
+  assert.equal(argentina.filter(player => player.ratingKind === 'career-estimate').length, 348);
+  assert.equal(argentina.find(player => player.nome === 'Leandro Paredes').ovr, 81);
+  assert.equal(argentina.find(player => player.nome === 'Exequiel Zeballos').ovr, 76);
+  assert.equal(argentina.find(player => player.nome === 'Ángel Di María').ovr, 82);
+});
+
+test('Argentina catalog refresh uses official baselines and preserves saved development', () => {
+  const career = createCareer(42, 'career26-argentina-5');
+  const player = career.roster.find(player => player.nome === 'Leandro Paredes');
+  const previous = {...player, ovr: 77, ratingKind: 'career-estimate'};
+  const saved = {...career, roster: career.roster.map(p => p.id === player.id ? previous : p),
+    development: {players: {[player.id]: {baseOvr: 75, potential: 85, xp: 82}}}};
+  const migrated = migrateCareerRoster(saved);
+  assert.deepEqual(migrated.roster.find(p => p.id === player.id), {...player, ovr: 83});
+  assert.deepEqual(migrated.development.players[player.id], {baseOvr: 81, potential: 91, xp: 82});
+  assert.equal(migrateCareerRoster(migrated), migrated);
 });
