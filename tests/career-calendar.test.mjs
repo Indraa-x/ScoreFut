@@ -33,7 +33,12 @@ test('all leagues get varied domestic dates, midweek Champions and the correct s
     assert.equal(events.filter(e=>e.competition==='league').length,careerFixtures(c).length);
     assert.equal(new Set(events.map(e=>e.date)).size,events.length);
     const leagueDays=new Set(events.filter(e=>e.competition==='league').map(e=>new Date(e.date+'T00:00:00Z').getUTCDay()));
-    assert.ok(leagueDays.size>=3);
+    if (league.rounds) {
+      assert.deepEqual(events.map(e => e.date), league.rounds.map(([date]) => '2026-' + date));
+      assert.ok(events.every(e => e.competition === 'league'));
+    } else {
+      assert.ok(leagueDays.size>=3);
+    }
     for(const event of events.filter(e=>e.competition==='champions'))assert.ok([2,3].includes(new Date(event.date+'T00:00:00Z').getUTCDay()));
     for(let index=1;index<events.length;index++)assert.ok((Date.parse(events[index].date)-Date.parse(events[index-1].date))/86400000>=3);
     assert.equal(careerCalendarRange(c).start.slice(0,4),'2026');
@@ -178,7 +183,7 @@ test('every club gets repeatable varied dates without changing the actual order 
     const c=createCareer(14,club.id),events=careerCalendarEvents(c);
     assert.deepEqual(careerCalendarEvents(JSON.parse(JSON.stringify(c))),events);
     const domestic=events.filter(e=>e.competition==='league');
-    assert.ok(new Set(domestic.map(e=>new Date(e.date+'T00:00:00Z').getUTCDay())).size>=3);
+    if (!league.rounds) assert.ok(new Set(domestic.map(e=>new Date(e.date+'T00:00:00Z').getUTCDay())).size>=3);
     assert.deepEqual(domestic.map(e=>e.round),Array.from({length:domestic.length},(_,i)=>i+1));
     for(let i=1;i<events.length;i++)assert.ok(Date.parse(events[i].date)-Date.parse(events[i-1].date)>=3*86400000);
   }

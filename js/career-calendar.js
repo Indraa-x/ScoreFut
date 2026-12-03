@@ -4,6 +4,8 @@ import {
   updateCareerTransferOffers,
 } from './career.js';
 
+import {careerLeague} from '../data/career-leagues.js';
+
 const DAY = 86400000;
 const iso = date => new Date(date).toISOString().slice(0, 10);
 export const calendarAddDays = (day, amount) => iso(Date.parse(day+'T00:00:00Z') + amount * DAY);
@@ -15,6 +17,11 @@ export function calendarValidDay(day) {
 // Campaign dates follow the existing fixture order, not a live federation calendar.
 export function careerCalendarRange(career) {
   const year=2025+career.season, european=career.leagueId && career.leagueId!=='brasileirao';
+  const rounds=careerLeague(career.leagueId)?.rounds;
+  if(rounds){
+    const first=year+'-'+rounds[0][0],last=year+'-'+rounds.at(-1)[0];
+    return {first,start:calendarAddDays(first,-3),end:calendarAddDays(last,4)};
+  }
   const anchor=new Date(Date.UTC(year,european?7:0,european?15:24));
   const first=iso(anchor.getTime()+((6-anchor.getUTCDay()+7)%7)*DAY);
   const stored=career.calendar?.season===career.season?career.calendar.schedule:null;
@@ -30,6 +37,8 @@ const scheduleHash = value => [...String(value)].reduce((hash,char)=>(Math.imul(
 function calendarSchedule(career) {
   const range=careerCalendarRange(career),saved=career.calendar?.season===career.season?career.calendar:null;
   if(saved?.version===2&&saved.schedule)return saved.schedule;
+  const rounds=careerLeague(career.leagueId)?.rounds;
+  if(rounds)return {league:rounds.map(([day])=>(2025+career.season)+'-'+day),champions:[]};
   const count=careerFixtures(career).length,league=[],champions=[];
   const legacy=saved?.version!==2&&(career.round>0||saved?.day||career.champions?.tournament?.matches.some(match=>match.result));
   const playedChampions=new Set((career.champions?.tournament?.matches??[]).filter(match=>match.result).map(match=>match.round));

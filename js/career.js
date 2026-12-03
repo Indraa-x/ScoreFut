@@ -1,7 +1,7 @@
 import {playerInjured, progressCareerPlayers} from './career-development.js';
 import {allSquads} from '../data/game-squads.js';
 import {squadsForMode} from '../data/competitions.js';
-import {CAREER_LEAGUES, careerLeague, careerSeasonTeam} from '../data/career-leagues.js';
+import {CAREER_LEAGUES, careerCalendarYearLeague, careerLeague, careerSeasonTeam} from '../data/career-leagues.js';
 import {FIRST_CHAMPIONS_FIELD, startsInChampions} from '../data/career-2026/champions-qualifiers.js';
 import {MARKET_EUR_TO_BRL} from '../data/career-2026/market-values.js';
 import {
@@ -18,7 +18,7 @@ import {movableSlots} from './draft.js';
 export const CAREER_KEY = 'coach-career';
 export const CAREER_TEAM = 'career-user';
 export const CHAMPIONS_PLACES = 4;
-const championsLeagues = CAREER_LEAGUES.filter(league => league.id !== 'brasileirao');
+const championsLeagues = CAREER_LEAGUES.filter(league => !careerCalendarYearLeague(league.id));
 export const careerHasChampions = career => championsLeagues.some(league => league.id === career.leagueId);
 export const CAREER_STYLES = {
   balanced: {name: 'Equilibrado', description: 'Equilíbrio entre atacar e defender.'},
@@ -88,6 +88,11 @@ function shuffled(items, rng) {
 }
 
 export function careerFixtures(career) {
+  const league = careerLeague(career.leagueId);
+  if (league?.rounds) {
+    const id = code => `career26-${league.id}-${code}`;
+    return league.rounds.map(([, games]) => games.map(pair => pair.map(code => id(code) === career.clubId ? CAREER_TEAM : id(code))));
+  }
   return leagueFixtures(CAREER_TEAM, career.opponentIds, career.seed + career.season);
 }
 
@@ -292,7 +297,7 @@ export function careerSale(career, id) {
   const player = career.roster.find(candidate => candidate.id === id);
   if (!player) throw Error('Jogador não encontrado no elenco.');
   const valuation = careerPlayerValuation(player);
-  if (!valuation?.euros) throw Error('Jogador sem valor de mercado confirmado no Transfermarkt.');
+  if (valuation?.price == null) throw Error('Jogador sem valor de mercado confirmado no Transfermarkt.');
   const price = valuation.price;
 
   const roster = career.roster.filter(candidate => candidate.id !== id);
@@ -733,7 +738,7 @@ export function commitCareerChampionsMatch(career) {
   return developAfterMatch({...career, budget: career.budget + income, champions: {tournament, replay: null}}, match, pending.teams?.find(team => team.id === CAREER_TEAM));
 }
 
-const relegationStarts = {bundesliga: 17, premier: 18, laliga: 18, brasileirao: 17, seriea: 18};
+const relegationStarts = {bundesliga: 17, premier: 18, laliga: 18, brasileirao: 17, seriea: 18, argentina: 30};
 
 export function careerRelegation(career) {
   const firstRelegation = relegationStarts[career.leagueId] ?? relegationStarts.brasileirao;

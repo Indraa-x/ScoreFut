@@ -33,10 +33,11 @@ test('season scorer counts domestic goals only and excludes Champions and other 
 
 for (const league of CAREER_LEAGUES) {
   test(`end-of-season award uses the ${league.id} PNG and keeps the next season action below awards`, () => {
-    const base = createCareer(42, league.teams[0].id);
-    const scorer = base.roster[0];
+    const club = league.teams.find(team => team.jogadores.some(player => player.portraitUrl)) ?? league.teams[0];
+    const base = createCareer(42, club.id);
+    const scorer = base.roster.find(player => player.portraitUrl) ?? base.roster[0];
     const career = {...base, champions: null, round: careerFixtures(base).length,
-      results: [[{home: CAREER_TEAM, away: league.teams[1].id, homeGoals: 2, awayGoals: 0,
+      results: [[{home: CAREER_TEAM, away: base.opponentIds[0], homeGoals: 2, awayGoals: 0,
         scorers: [{name: scorer.nome, playerId: scorer.id, goals: 2, team: 'home'}]}]]};
     const html = renderCareer(career, 'overview', ui);
     assert.match(html, /É campeão!/);
@@ -50,7 +51,7 @@ for (const league of CAREER_LEAGUES) {
     const png = fs.readFileSync(new URL(`../assets/trophies/${league.id}.png`, import.meta.url));
     assert.equal(png.subarray(1, 4).toString(), 'PNG');
     assert.equal(png[25], 6, 'PNG includes an alpha channel');
-    const loss = {...career, results: [[{home: CAREER_TEAM, away: league.teams[1].id, homeGoals: 0, awayGoals: 2}]]};
+    const loss = {...career, results: [[{home: CAREER_TEAM, away: base.opponentIds[0], homeGoals: 0, awayGoals: 2}]]};
     const lossHtml = renderCareer(loss, 'overview', ui);
     assert.match(lossHtml, /Temporada encerrada/);
     assert.doesNotMatch(lossHtml, /champion-confetti|career-season-trophy/);

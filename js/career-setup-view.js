@@ -1,6 +1,6 @@
 import {assetUrl} from './asset-url.js';
 import {escapeHtml as esc} from './html.js';
-import {CAREER_LEAGUES, careerLeague, careerSeasonTeam} from '../data/career-leagues.js';
+import {CAREER_LEAGUES, careerLeague, careerSeasonLabel, careerSeasonTeam} from '../data/career-leagues.js';
 import {careerPortraitUrl} from '../data/career-2026/player-portraits.js';
 import {startsInChampions} from '../data/career-2026/champions-qualifiers.js';
 
@@ -8,8 +8,9 @@ export const CAREER_SAVE_LIMIT = 3;
 
 export function seasonCrest(league, index = 0) {
   const x = index % 6 * 20;
-  const y = Math.floor(index / 6) * 100 / 3;
-  return `<span class="career-season-crest" aria-hidden="true" style="background-image:url('${assetUrl(league.sheet)}');background-position:${x}% ${y}%"></span>`;
+  const rows = league.crestRows ?? 4;
+  const y = Math.floor(index / 6) * 100 / (rows - 1);
+  return `<span class="career-season-crest" aria-hidden="true" style="background-image:url('${assetUrl(league.sheet)}');background-size:600% ${rows * 100}%;background-position:${x}% ${y}%"></span>`;
 }
 
 function leagueCard(item, selected, ui) {
@@ -61,8 +62,8 @@ function clubPicker(league, selected, hasSave, ui, state) {
 
 function savedCampaignCard(save, ui, state) {
   const team=careerSeasonTeam(save.clubId),league=team&&careerLeague(team.leagueId),id=save.clubId??'';
-  const pending=state.pendingDelete===id,year=2025+save.season;
-  const edition=league ? league.id==='brasileirao'?year:String(year).slice(-2)+'/'+String(year+1).slice(-2) : 'Temporada '+save.season;
+  const pending=state.pendingDelete===id;
+  const edition=league ? careerSeasonLabel(league.id,save.season) : 'Temporada '+save.season;
   return `<article class="career-save-card${pending?' is-confirming':''}"><button class="career-save-choice" type="button" data-action="career-load" data-value="${esc(id)}">
     <span class="career-save-mark">${league?seasonCrest(league,team.crestIndex):ui.icon('shield')}</span><span><strong>${esc(save.name)}</strong><small>${league?esc(league.name)+' · ':''}${edition}</small></span>${ui.icon('arrow','class="career-save-arrow"')}
   </button><button class="career-save-delete" type="button" data-action="career-delete-request" data-value="${esc(id)}" aria-label="Excluir campanha de ${esc(save.name)}" title="Excluir campanha" aria-expanded="${pending}">${trashIcon}</button>

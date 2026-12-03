@@ -1,5 +1,9 @@
 /** New releases go first; published entries stay in the history. */
 export const RELEASE_HISTORY=Object.freeze([
+ {version:'0.27',date:'03/12/2026',title:'Liga Argentina na Carreira',changes:[
+  {icon:'field',title:'30 clubes argentinos',detail:'Escolha seu clube com os escudos e elencos de 2026. Os jogadores também aparecem no Mercado.'},
+  {icon:'shield',title:'Calendário e taça da temporada',detail:'Dispute as 32 rodadas de Apertura e Clausura na tabela anual. O campeão levanta a taça da Liga Argentina.'},
+ ]},
  {version:'0.26',date:'02/12/2026',title:'Comando da partida na Carreira',changes:[
   {icon:'field',title:'Tática e substituições em jogo',detail:'Pause a partida para abrir uma tela com placar, opções táticas e reservas compatíveis. As decisões passam a valer nos minutos seguintes.'},
   {icon:'clock',title:'Próximo jogo e detalhes do calendário',detail:'Avance até o dia da próxima partida pela Visão geral. Selecione um jogo concluído no calendário para consultar os gols e cartões registrados.'},

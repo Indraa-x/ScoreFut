@@ -207,6 +207,7 @@ const legacyIds = new Map([
 ]);
 
 export function careerPortraitUrl(player) {
+  if (/^https:\/\/a\.espncdn\.com\/i\/headshots\/soccer\/players\/full\/\d+\.png$/.test(player.portraitUrl)) return player.portraitUrl;
   const {id: playerId, camisa} = player;
   if (EA_PORTRAIT_IDS.has(playerId)) {
     return EA_PORTRAIT_UNAVAILABLE.has(playerId) ? null :

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CAREER_LEAGUES} from '../data/career-leagues.js';
+import {CAREER_LEAGUES, careerCalendarYearLeague} from '../data/career-leagues.js';
 import {CAREER_TEAM, careerFixtures, careerPicks, createCareer, prepareCareerRound} from '../js/career.js';
 import {positionFit} from '../js/engine.js';
 
-test('all modern clubs have eleven compatible starters and a full double round robin', () => {
-  assert.deepEqual(CAREER_LEAGUES.map(league => league.teams.length), [18, 20, 20, 20, 20]);
+test('all modern clubs have eleven compatible starters and valid league fixtures', () => {
+  assert.deepEqual(CAREER_LEAGUES.map(league => league.teams.length), [18, 20, 20, 20, 20, 30]);
   for (const league of CAREER_LEAGUES) {
     const teams = new Set(league.teams.map(team => team.id));
     for (const team of league.teams) {
@@ -18,9 +18,9 @@ test('all modern clubs have eleven compatible starters and a full double round r
       assert.ok(team.jogadores.every(player => Number.isInteger(player.ovr) && player.ovr >= 40 && player.ovr <= 99));
       assert.ok(careerPicks(career).every(({player, slot}) => positionFit(player, slot) !== null));
       const fixtures = careerFixtures(career);
-      assert.equal(fixtures.length, 2 * (teams.size - 1));
-      assert.ok(fixtures.every(round => round.length === teams.size / 2));
-      assert.equal(new Set(fixtures.flat().map(fixture => fixture.join(':'))).size, teams.size * (teams.size - 1));
+      assert.equal(fixtures.length, league.rounds?.length ?? 2 * (teams.size - 1));
+      assert.ok(fixtures.every(round => round.length === teams.size / 2 && new Set(round.flat()).size === teams.size));
+      assert.equal(new Set(fixtures.flat().map(fixture => fixture.join(':'))).size, fixtures.length * teams.size / 2);
     }
     const replay = prepareCareerRound(createCareer(17, league.teams[0].id));
     assert.equal(replay.tournament.userTeamId, CAREER_TEAM);
@@ -30,13 +30,15 @@ test('all modern clubs have eleven compatible starters and a full double round r
   }
 });
 
-test('European OVRs come from EA and Brazilian estimates are explicitly flagged', () => {
+test('European OVRs come from EA and South American estimates are explicitly flagged', () => {
   const league = id => CAREER_LEAGUES.find(item => item.id === id);
   const players = id => league(id).teams.flatMap(team => team.jogadores);
   assert.equal(players('laliga').find(player => player.nome === 'Kylian Mbappé').ovr, 91);
   assert.equal(players('premier').find(player => player.nome === 'Erling Haaland').ovr, 91);
   assert.equal(players('bundesliga').find(player => player.nome === 'Harry Kane').ovr, 90);
-  assert.ok(CAREER_LEAGUES.filter(item => item.id !== 'brasileirao').every(item => players(item.id).every(player => player.ratingKind === 'career-fc27')));
+  assert.ok(CAREER_LEAGUES.filter(item => !careerCalendarYearLeague(item.id)).every(item => players(item.id).every(player => player.ratingKind === 'career-fc27')));
   assert.ok(players('brasileirao').some(player => player.ratingKind === 'career-fc27'));
   assert.ok(players('brasileirao').some(player => player.ratingKind === 'career-estimate'));
+  assert.equal(players('argentina').length, 1153);
+  assert.ok(players('argentina').every(player => player.ratingKind === 'career-estimate'));
 });

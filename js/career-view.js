@@ -9,7 +9,7 @@ import {championConfetti} from './celebration.js';
 import {careerClubStats} from './career.js';
 import {competitionLogo} from '../data/competitions.js';
 import {renderChampionsStages, renderChampionsTieDetails, championsGroup, renderVerticalChampionsBracket} from './champions-view.js';
-import {CAREER_LEAGUES, careerLeague} from '../data/career-leagues.js';
+import {CAREER_LEAGUES, careerLeague, careerSeasonLabel} from '../data/career-leagues.js';
 import {seasonCrest} from './career-setup-view.js';
 import {FORMATIONS, ROLE_COMPATIBILITY, calculateTeam} from './engine.js';
 import {CAREER_BRL_PRICE_FACTOR, capCareerPrice, careerMarketCatalog, careerMarketPage, careerPlayerValuation} from './career-market.js';
@@ -382,13 +382,13 @@ const SEASON_TROPHIES = {
   premier: 'assets/trophies/premier.png',
   laliga: 'assets/trophies/laliga.png',
   brasileirao: 'assets/trophies/brasileirao.png',
+  argentina: 'assets/trophies/argentina.png',
   seriea: 'assets/trophies/seriea.png',
 };
 
 function seasonEnd(career, ui, position, message, earnedChampions) {
   const champion = position === 1;
-  const year = 2026 + Math.max(0, career.season - 1);
-  const edition = career.leagueId === 'brasileirao' ? String(year) : `${String(year).slice(-2)}/${String(year + 1).slice(-2)}`;
+  const edition = careerSeasonLabel(career.leagueId, career.season);
   const {players, incomplete} = careerSeasonScorers(career);
   const leaders = players.filter(player => player.goals > 0 && player.goals === players[0]?.goals);
   const trophy = SEASON_TROPHIES[career.leagueId];
@@ -472,7 +472,7 @@ function playerToken(player, crest, className, portrait = '') {
 
 function playerPortrait(player, className, size) {
   const portrait = careerPortraitUrl(player);
-  return portrait ? `<img class="${className}" data-career-portrait src="${portrait}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async" referrerpolicy="no-referrer" draggable="false">` : '';
+  return portrait ? `<img class="${className}" data-career-portrait src="${esc(portrait)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async" referrerpolicy="no-referrer" draggable="false">` : '';
 }
 
 function rosterPortrait(player, ui) {
@@ -578,7 +578,7 @@ export function renderCareerMarketResults(career, ui, filters) {
   const {entries, total, owned, page, pages} = careerMarketPage(career, filters);
   const full = career.roster.length >= careerRosterLimit(career);
   return `<p class="career-market-count" id="career-market-count" tabindex="-1" role="status">${total.toLocaleString('pt-BR')} ${total === 1 ? 'jogador' : 'jogadores'}</p>
-    ${entries.length ? `<div class="career-market-grid">${entries.map(({id, player, squad, league, price}) => {
+    ${entries.length ? `<div class="career-market-grid">${entries.map(({id, player, squad, league, price, euros}) => {
       const signed = owned.has(player.id);
       const affordable = price !== null && career.budget >= price;
       const label = signed ? 'No elenco' : price === null ? 'Sem cotação' : full ? 'Sem vaga' : affordable ? 'Contratar' : 'Sem saldo';
@@ -600,7 +600,7 @@ export function renderCareerMarketResults(career, ui, filters) {
         <div class="career-market-positions" aria-label="Posições">${player.tags.map(tag => `<span>${esc(tag)}</span>`).join('')}</div>
         <div class="career-market-deal">
           <div>
-            <small>Preço de compra</small>
+            <small>${!euros && price !== null ? 'Preço estimado no jogo' : 'Preço de compra'}</small>
             <strong>${price === null ? 'Indisponível' : money(price, career)}</strong>
           </div>
           ${button(label, 'career-sign', id, affordable && !full && !signed, full || signed || !affordable)}
@@ -710,8 +710,7 @@ function transfers(career, ui) {
         ${button('Retirar da venda', 'career-transfer-cancel', player.id)}</li>` : '';
     }).join('')}</ul>` : '<p class="career-transfer-empty">Use o $ no elenco para colocar um jogador à venda.</p>'}
     ${deals.length ? `<h3>Vendas concluídas</h3><ul class="career-transfer-list career-sales-history">${[...deals].reverse().slice(0, 12).map(deal => {
-      const year = 2025 + deal.season;
-      const edition = career.leagueId === 'brasileirao' ? year : `${String(year).slice(-2)}/${String(year + 1).slice(-2)}`;
+      const edition = careerSeasonLabel(career.leagueId, deal.season);
       return `<li>
         <div class="career-transfer-player">${rosterPortrait(deal.player, ui)}<div><strong>${esc(deal.player.nome)}</strong><small>${edition}</small></div></div>
         <div class="career-sale-destination"><span class="career-sale-arrow" aria-hidden="true">${ui.icon('arrow')}</span>
@@ -724,10 +723,7 @@ function transfers(career, ui) {
 
 function club(career, ui, developmentState) {
   const {played, goals, titles} = careerClubStats(career);
-  const edition = season => {
-    const year = 2025 + season;
-    return career.leagueId === 'brasileirao' ? String(year) : `${String(year).slice(-2)}/${String(year + 1).slice(-2)}`;
-  };
+  const edition = season => careerSeasonLabel(career.leagueId, season);
   return `<section class="career-card panel career-club-record">
     <header class="career-club-record-heading"><h2>Meu clube</h2><span>${edition(career.season)}</span></header>
     <dl class="career-club-record-stats">
@@ -765,7 +761,7 @@ export function renderCareer(career, tab, ui, live = null, marketFilters, squadS
         <div>
           <span class="eyebrow accent">Carreira de treinador</span>
           <h1>${esc(career.name)}</h1>
-          <p>${esc(careerCompetitionName(career))}${league ? ` · ${career.leagueId === 'brasileirao' ? 2025 + career.season : `${String(2025 + career.season).slice(-2)}/${String(2026 + career.season).slice(-2)}`}` : ''}</p>
+          <p>${esc(careerCompetitionName(career))}${league ? ` · ${careerSeasonLabel(career.leagueId, career.season)}` : ''}</p>
         </div>
       </div>
       <dl class="career-summary">

@@ -10,7 +10,7 @@ export const DEVELOPMENT_PLANS = {
   recovery: {name:'Recuperação', description:'Reduz em duas partidas o tempo de lesão.', cost:60},
 };
 export function playerDevelopment(career, player) {
-  const year = CAREER_BIRTH_YEARS.get(player.id);
+  const year = player.birthYear ?? CAREER_BIRTH_YEARS.get(player.id);
   const age = year ? 2025 + career.season - year : null;
   const saved = career.development?.players?.[player.id];
   const baseOvr = saved?.baseOvr ?? player.ovr;
