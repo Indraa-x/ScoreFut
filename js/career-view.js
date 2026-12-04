@@ -510,10 +510,13 @@ function overview(career, ui, rows, live) {
   const resume = european ? career.champions.replay?.id === championsFixture.id : career.replay?.round === career.round;
   const action = european ? 'career-champions-play' : 'career-play';
   const id = `${career.season}:${european ? championsFixture.id : career.round}`;
-  const cutoff=careerContinentalPlaces(career);
-  const domesticCup=!careerHasChampions(career);
-  const earnedChampions=position<=cutoff ? domesticCup?'Libertadores':'Champions League'
-    : domesticCup&&position<=cutoff+SUDAMERICANA_PLACES ? 'Sul-Americana' : !domesticCup && position<=cutoff+EUROPA_PLACES ? 'Europa League' : '';
+  const cutoff = careerContinentalPlaces(career);
+  const europeanPlaces = careerHasChampions(career);
+  const earnedChampions = cutoff <= 0 || position <= 0 ? ''
+    : position <= cutoff ? (europeanPlaces ? 'Champions League' : 'Libertadores')
+    : position <= cutoff + (europeanPlaces ? EUROPA_PLACES : SUDAMERICANA_PLACES)
+      ? (europeanPlaces ? 'Europa League' : 'Sul-Americana')
+      : '';
   const calendar = !liveMatch && fixture && !resume ? careerCalendarMonth(career) : null;
   if (!liveMatch && !fixture) return seasonEnd(career, ui, position, seasonFinish, earnedChampions);
   const match = liveMatch ? matchScoreboard(career, ui, live, liveMatch) : fixture

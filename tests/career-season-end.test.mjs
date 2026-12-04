@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CAREER_TEAM, careerFixtures, careerSeasonScorers, careerTopScorers, createCareer} from '../js/career.js';
+import {CAREER_TEAM, careerContinentalPlaces, careerFixtures, careerSeasonScorers, careerTopScorers, createCareer} from '../js/career.js';
 import {CAREER_LEAGUES} from '../data/career-leagues.js';
 import {renderCareer} from '../js/career-view.js';
 import * as ui from '../js/ui.js';
@@ -49,6 +49,9 @@ for (const league of CAREER_LEAGUES) {
     assert.match(html, /Artilheiro do time/);
     assert.match(html, /data-career-portrait/);
     assert.match(html, /2 gols/);
+    const qualification = careerContinentalPlaces(base);
+    if (qualification === 0) assert.doesNotMatch(html, /garantiu vaga/);
+    else assert.match(html, /garantiu vaga na próxima (Champions League|Libertadores)/);
     assert.ok(html.indexOf('career-next-season') > html.indexOf('career-season-scorer'));
     assert.doesNotMatch(html, /career-lineup-preview/);
     const loss = {...career, results: [[{home: CAREER_TEAM, away: base.opponentIds[0], homeGoals: 0, awayGoals: 2}]]};
