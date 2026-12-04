@@ -412,6 +412,35 @@ const SEASON_TROPHIES = {
   seriea: 'assets/trophies/seriea.png',
 };
 
+function careerChampionBackdrop(career, ui) {
+  return `${championConfetti()}<div class="career-season-backdrop" aria-hidden="true">
+    <span class="career-season-watermark">${clubBadge(career, CAREER_TEAM, ui)}</span>
+    <span class="career-season-field">${ui.pitchLines(false)}</span>
+  </div>`;
+}
+
+function europaChampion(career, ui, match) {
+  const {homeId, awayId, result} = match;
+  const finalScore = `${careerClub(career, homeId).nome} ${result.homeGoals} × ${result.awayGoals} ${careerClub(career, awayId).nome}`;
+  return `<section class="career-card panel career-season-end result-hero is-champion">
+    ${careerChampionBackdrop(career, ui)}
+    <header class="career-season-heading">
+      <span class="eyebrow">Europa League</span>
+      <h2>É campeão!</h2>
+      <strong class="career-season-team">${esc(career.name)}</strong>
+      <span class="career-season-year">${careerSeasonLabel(career.leagueId, career.season)}</span>
+      <p>${esc(finalScore)}${result.penalties ? ` · Pênaltis ${result.penalties.join('–')}` : ''}</p>
+    </header>
+    <div class="career-season-award">
+      <img class="champion-trophy career-season-trophy" src="${assetUrl('assets/competitions/europa-league-trophy.png')}" alt="Taça da Europa League" width="240" height="260">
+    </div>
+    <div class="career-season-footer">
+      <p>Vaga garantida na próxima Champions League.</p>
+      ${button('Avançar', 'career-match-return', '', true)}
+    </div>
+  </section>`;
+}
+
 function seasonEnd(career, ui, position, message, earnedChampions) {
   const champion = position === 1;
   const titleBerth = careerContinentalTitleBerth(career);
@@ -420,8 +449,7 @@ function seasonEnd(career, ui, position, message, earnedChampions) {
   const leaders = players.filter(player => player.goals > 0 && player.goals === players[0]?.goals);
   const trophy = SEASON_TROPHIES[career.leagueId];
   return `<section class="career-card panel career-season-end result-hero${champion ? ' is-champion' : ''}">
-    ${champion ? championConfetti() : ''}
-    ${champion ? `<div class="career-season-backdrop" aria-hidden="true"><span class="career-season-watermark">${clubBadge(career, CAREER_TEAM, ui)}</span><span class="career-season-field">${ui.pitchLines(false)}</span></div>` : ''}
+    ${champion ? careerChampionBackdrop(career, ui) : ''}
     <header class="career-season-heading">
       <span class="eyebrow">${esc(careerCompetitionName(career))}</span>
       <h2>${champion ? 'É campeão!' : 'Temporada encerrada'}</h2>
@@ -450,6 +478,10 @@ function seasonEnd(career, ui, position, message, earnedChampions) {
 
 function overview(career, ui, rows, live) {
   const liveMatch = live ? currentMatch(live) : null;
+  if (live?.tournament?.competition === 'europa' && liveMatch?.stage === 'final' &&
+      liveMatch.result.winnerId === CAREER_TEAM && matchHasEnded(live, liveMatch)) {
+    return europaChampion(career, ui, liveMatch);
+  }
   const european = careerNextCompetition(career) === 'champions';
   const championsFixture = european ? careerChampionsFixture(career) : null;
   const fixture = european ? [championsFixture.homeId, championsFixture.awayId] : nextCareerMatch(career);
