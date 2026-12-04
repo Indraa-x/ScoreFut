@@ -5,7 +5,7 @@ const PAGE_SIZE = 12;
 // Regional in-game pricing, not a foreign-exchange quotation.
 export const CAREER_BRL_PRICE_FACTOR = 2.25;
 // Canonical balances stay in thousands of euros; Brazilian campaigns display regional reais.
-export const MAX_CAREER_PRICE = Math.floor(950_000_000 / CAREER_BRL_PRICE_FACTOR / 1_000);
+export const MAX_CAREER_PRICE = 515_000;
 export const capCareerPrice = price => Math.max(1, Math.min(MAX_CAREER_PRICE, Math.round(price)));
 const OVERALL_PREMIUM_THRESHOLD = 78;
 const OVERALL_PREMIUM_EUROS = 360_000;

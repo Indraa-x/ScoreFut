@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {careerMarketCatalog, careerMarketPage, careerPlayerValuation, MAX_CAREER_PRICE, CAREER_BRL_PRICE_FACTOR} from '../js/career-market.js';
+import {careerMarketCatalog, careerMarketPage, careerPlayerValuation, MAX_CAREER_PRICE} from '../js/career-market.js';
 import {createCareer, careerSale, listCareerPlayer, updateCareerTransferOffers, acceptCareerOffer, signCareerPlayer, migrateCareerRoster} from '../js/career.js';
 import {playerDevelopment, trainCareerPlayer, developmentThreshold} from '../js/career-development.js';
 
@@ -8,9 +8,9 @@ const offers = careerMarketCatalog().offers;
 const haaland = offers.find(offer => offer.player.nome === 'Erling Haaland');
 const base = () => ({...createCareer(77, haaland.squad.id), budget: 1_000_000});
 
-test('all valued players appreciate with OVR and respect the ceiling in reais', () => {
+test('all valued players appreciate with OVR and respect the euro ceiling', () => {
   const original = structuredClone(offers);
-  assert.ok(MAX_CAREER_PRICE * 1000 * CAREER_BRL_PRICE_FACTOR <= 950_000_000);
+  assert.equal(MAX_CAREER_PRICE * 1000, 515_000_000);
   for (const offer of offers) {
     assert.ok(offer.price > 0);
     const initial = offer.player.ovr;
@@ -56,7 +56,7 @@ test('evolved players receive capped offers, move clubs and retain their valuati
   let sold = acceptCareerOffer(career, sale.id);
   const market = careerMarketPage(sold, {search:'Erling Haaland'}).entries[0];
   assert.equal(market.player.ovr, 99);
-  assert.equal(market.price, MAX_CAREER_PRICE);
+  assert.equal(market.price, careerPlayerValuation(p).price);
   const balance = sold.budget;
   const signed = signCareerPlayer(sold, market.id);
   assert.equal(signed.roster.at(-1).ovr, 99);
@@ -68,7 +68,7 @@ test('new proposals revalue a player listed before growth and old pending offers
   c = listCareerPlayer(c, p.id);
   c = {...c, round: c.round + 4, roster:c.roster.map(player => player.id === p.id ? {...player,ovr:99} : player)};
   c = updateCareerTransferOffers(c);
-  assert.equal(c.transferListings[0].price, MAX_CAREER_PRICE);
+  assert.equal(c.transferListings[0].price, careerPlayerValuation({...p, ovr:99}).price);
   const legacy = {...c, transferOffers:c.transferOffers.map(offer=>({...offer,price:999_999}))};
   const migrated = migrateCareerRoster(legacy);
   assert.ok(migrated.transferOffers.every(offer=>offer.price===MAX_CAREER_PRICE));
