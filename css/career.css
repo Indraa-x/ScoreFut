@@ -1123,20 +1123,24 @@ body > .career-drag-avatar {
   --zone-color: light-dark(#234eb0, #9bb7ff);
   --zone-glow: #4f7bff;
 }
+.career-sula-zone {
+  --zone-color: light-dark(#47586d, #c2d2e3);
+  --zone-glow: #a7bbce;
+}
 .career-relegation-playoff { --zone-color: light-dark(#805b12, #eac475); }
-.career-standings-clubs .career-table tbody :is(.career-relegation-row, .career-relegation-playoff, .career-champions-zone) {
+.career-standings-clubs .career-table tbody :is(.career-relegation-row, .career-relegation-playoff, .career-champions-zone, .career-sula-zone) {
   background: color-mix(in srgb, var(--zone-color) 6%, var(--surface));
 }
-.career-table tbody :is(.career-relegation-row, .career-relegation-playoff, .career-champions-zone) > :first-child {
+.career-table tbody :is(.career-relegation-row, .career-relegation-playoff, .career-champions-zone, .career-sula-zone) > :first-child {
   box-shadow: inset 3px 0 var(--zone-color);
 }
-.career-standings-clubs .career-table tbody tr.career-own-row:is(.career-relegation-row, .career-relegation-playoff, .career-champions-zone) {
+.career-standings-clubs .career-table tbody tr.career-own-row:is(.career-relegation-row, .career-relegation-playoff, .career-champions-zone, .career-sula-zone) {
   background: var(--accent-soft);
 }
 .career-standings-clubs .career-table tbody .career-relegation-divider {
   background: color-mix(in srgb, var(--zone-color) 16%, var(--surface));
 }
-.career-standings-clubs .career-table tbody .career-relegation-divider:is(.career-relegation-row, .career-champions-divider) {
+.career-standings-clubs .career-table tbody .career-relegation-divider:is(.career-relegation-row, .career-champions-divider, .career-sula-zone) {
   background: linear-gradient(105deg,
     color-mix(in srgb, var(--zone-glow) 28%, var(--surface)),
     color-mix(in srgb, var(--zone-glow) 6%, var(--surface)) 75%);
@@ -1156,7 +1160,7 @@ body > .career-drag-avatar {
 .career-relegation-heading svg { width: 15px; height: 15px; flex: none; }
 .career-relegation-row .career-relegation-heading svg { transform: rotate(90deg); }
 
-:is(.career-relegation-row, .career-relegation-playoff, .career-champions-zone) .career-table-position {
+:is(.career-relegation-row, .career-relegation-playoff, .career-champions-zone, .career-sula-zone) .career-table-position {
   display: inline-grid;
   place-items: center;
   min-width: 25px;
@@ -1166,7 +1170,7 @@ body > .career-drag-avatar {
   color: var(--zone-color);
   font-weight: 750;
 }
-:is(.career-relegation-row, .career-champions-zone) .career-table-position {
+:is(.career-relegation-row, .career-champions-zone, .career-sula-zone) .career-table-position {
   background: color-mix(in srgb, var(--zone-glow) 17%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--zone-glow) 22%, transparent),
     0 0 9px color-mix(in srgb, var(--zone-glow) 12%, transparent);
@@ -1182,7 +1186,7 @@ body > .career-drag-avatar {
 .career-history small { display: block; margin-bottom: 8px; color: var(--muted); }
 @media (hover: hover) {
   .career-table tbody tr:not(.career-own-row, .career-relegation-divider):hover { background: var(--surface-alt); }
-  .career-standings-clubs .career-table tbody tr:not(.career-own-row, .career-relegation-divider):is(.career-relegation-row, .career-relegation-playoff, .career-champions-zone):hover {
+  .career-standings-clubs .career-table tbody tr:not(.career-own-row, .career-relegation-divider):is(.career-relegation-row, .career-relegation-playoff, .career-champions-zone, .career-sula-zone):hover {
     background: color-mix(in srgb, var(--zone-color) 10%, var(--surface-alt));
   }
 }
@@ -2240,7 +2244,6 @@ img:is([src*="/libertadores-trophy.png"],[src*="/sudamericana.png"]) {
 :is(.career-competition-switch,.career-calendar) [data-competition="sudamericana"] {
   --switch-a:#536174; --switch-b:#ac853a; --switch-edge:#c4d0dd;
 }
-:is(.career-sula-zone,.career-sula-playoff-row) > :first-child { box-shadow:inset 3px 0 light-dark(#62758b,#a7bbce); }
-.career-sula-zone .career-relegation-heading strong { color:light-dark(#47586d,#c2d2e3); }
+.career-sula-playoff-row > :first-child { box-shadow:inset 3px 0 light-dark(#62758b,#a7bbce); }
 .career-sula-playoffs { margin-bottom:16px; }
 .career-sula-playoffs > div:last-child { display:grid; grid-template-columns:repeat(auto-fit,minmax(82px,1fr)); gap:12px; padding:12px; }
