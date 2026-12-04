@@ -1,4 +1,4 @@
-<p align="center"><a href="https://indraa-x.github.io/ScoreFut/"><img src="docs/assets/scorefut-estadio.svg" width="100%" alt="ScoreFut — Ronaldinho e Zidane no estádio"></a></p>
+<p align="center"><a href="https://indraa-x.github.io/ScoreFut/"><img src="docs/assets/scorefut-trio.svg" width="100%" alt="ScoreFut — Neymar, Cristiano Ronaldo e Messi no estádio"></a></p>
 
 <p align="center"><strong><a href="https://indraa-x.github.io/ScoreFut/#career">Começar uma carreira ↗</a>　 ·　 <a href="https://indraa-x.github.io/ScoreFut/">Jogar o simulador ↗</a></strong></p>
 
