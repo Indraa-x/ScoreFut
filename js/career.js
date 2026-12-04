@@ -33,7 +33,7 @@ export const careerContinentalName = career => continentalLabel(careerContinenta
 const hasLibertadoresTitleBerth = competition => competition === 'libertadores' || competition === 'sudamericana';
 export const careerContinentalTitleBerth = career => {
   const tournament = career.champions?.tournament;
-  if (!tournament?.complete || tournament.championId !== CAREER_TEAM || tournament.competition === 'europa') return null;
+  if (!tournament?.complete || tournament.championId !== CAREER_TEAM) return null;
   return tournament.competition ?? 'champions';
 };
 export const careerContinentalPlaces = career => LIBERTADORES_PLACES[career.leagueId] ?? (careerHasChampions(career) ? CHAMPIONS_PLACES : 0);
@@ -704,7 +704,7 @@ function createChampionsEdition(career, field, seed) {
   const rng = mulberry32(seed);
   const qualifiers = field.map(ids => shuffled(ids.map(id => id === career.clubId ? CAREER_TEAM : id), rng));
   const groups = qualifiers[0].map((_, index) => shuffled(qualifiers.map(ids => ids[index]), rng));
-  return createContinentalEdition(career, groups, seed);
+  return createContinentalEdition(career, groups, seed, 'champions');
 }
 
 function createContinentalEdition(career, groups, seed, competition = careerContinental(career), playoffEntrants = [], playoffTeam) {
@@ -962,7 +962,8 @@ export function advanceCareerSeason(career) {
   if (carryover?.length) next.leagueCarryover = carryover;
   else delete next.leagueCarryover;
   if (careerHasChampions(career)) {
-    const titleBerth = careerContinentalTitleBerth(career) === 'champions';
+    const winner = careerContinentalTitleBerth(career);
+    const titleBerth = winner === 'champions' || winner === 'europa';
     next.champions = !titleBerth && qualifiesForEuropa(position)
       ? createCareerEuropa(next, table) : nextCareerChampions(career, table, titleBerth);
     if (next.champions.tournament.competition === 'europa') next.calendar.competition = 'europa';

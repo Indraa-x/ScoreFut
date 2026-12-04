@@ -288,6 +288,17 @@ test('Europa League takes fifth through seventh across the four European leagues
         const html = renderCareer(end,'standings',ui,null,undefined,undefined,undefined,
           {standingsCompetition:'champions',championsView:'knockout'});
         assert.match(html, /europa-league-trophy\.png/);
+        const winner = {...end, results, champions:{...end.champions,
+          tournament:{...end.champions.tournament, championId:CAREER_TEAM}}};
+        const domestic = careerTable(winner);
+        assert.equal(domestic.findIndex(row => row.id === CAREER_TEAM) + 1, 5);
+        assert.match(renderCareer(winner,'overview',ui), /Europa League garantiu vaga na fase de grupos da próxima Champions League/);
+        const promoted = advanceCareerSeason(winner);
+        assert.equal(promoted.champions.tournament.competition, undefined);
+        const clubs = promoted.champions.tournament.groups.flatMap(group => group.teamIds);
+        assert.equal(new Set(clubs).size, 16);
+        assert.ok(domestic.slice(0,4).every(row => clubs.includes(row.id)));
+        assert.ok(careerChampionsFixture(promoted));
       }
     }
   }
