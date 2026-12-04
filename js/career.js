@@ -29,9 +29,11 @@ export const continentalLabel = competition => ({libertadores:'Libertadores',sud
 export const SUDAMERICANA_PLACES = 6;
 export const careerContinentalDates = career => careerContinental(career)==='sudamericana' ? SUDAMERICANA_DATES : LIBERTADORES_DATES;
 export const careerContinentalName = career => continentalLabel(careerContinental(career));
-export const careerWonSudamericana = career => {
+const hasLibertadoresTitleBerth = competition => competition === 'libertadores' || competition === 'sudamericana';
+export const careerLibertadoresTitleBerth = career => {
   const tournament = career.champions?.tournament;
-  return tournament?.competition === 'sudamericana' && tournament.complete && tournament.championId === CAREER_TEAM;
+  return tournament?.complete && tournament.championId === CAREER_TEAM && hasLibertadoresTitleBerth(tournament.competition)
+    ? tournament.competition : null;
 };
 export const careerContinentalPlaces = career => LIBERTADORES_PLACES[career.leagueId] ?? (careerHasChampions(career) ? CHAMPIONS_PLACES : 0);
 const championsLeagues = CAREER_LEAGUES.filter(league => !careerCalendarYearLeague(league.id));
@@ -791,10 +793,10 @@ function createSudamericanaEdition(career, groups, libertadores, seed) {
 
 function nextSouthAmericanCup(career, table, position) {
   const last = career.seasons.at(-1);
-  const sudamericanaChampion = last?.continentalCompetition === 'sudamericana' && last.championsWinner === CAREER_TEAM;
-  const lib=nextCareerLibertadores(career,table,position,sudamericanaChampion);
+  const titleBerth = last?.championsWinner === CAREER_TEAM && hasLibertadoresTitleBerth(last.continentalCompetition);
+  const lib=nextCareerLibertadores(career,table,position,titleBerth);
   const limit=LIBERTADORES_PLACES[career.leagueId];
-  if(sudamericanaChampion || position<=limit || position>limit+SUDAMERICANA_PLACES)return lib;
+  if(titleBerth || position<=limit || position>limit+SUDAMERICANA_PLACES)return lib;
   return makeCareerSudamericana(career,table,lib);
 }
 

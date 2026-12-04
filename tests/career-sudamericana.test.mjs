@@ -87,13 +87,16 @@ test('Fourth in the Libertadores does not qualify for the Sudamericana playoffs'
   assert.equal(june.libertadoresArchive, undefined);
 });
 
-for (const [id, seed, places] of [
-  ['career26-brasileirao-20013', 5, 5],
-  ['career26-argentina-16', 3, 8],
+for (const [id, seed, places, competition] of [
+  ['career26-brasileirao-20013', 5, 5, 'sudamericana'],
+  ['career26-argentina-16', 3, 8, 'sudamericana'],
+  ['career26-brasileirao-20016', 1, 5, 'libertadores'],
+  ['career26-argentina-5', 7, 8, 'libertadores'],
 ]) {
-  test(`Sudamericana champion enters next season's Libertadores outside the domestic places for ${id}`, () => {
+  test(`${competition} champion enters next season's Libertadores outside the domestic places for ${id}`, () => {
     const start = createCareer(seed, id);
     const finished = advanceCareerCalendar(start, careerCalendarRange(start).end);
+    assert.equal(finished.champions.tournament.competition, competition);
     assert.equal(finished.champions.tournament.championId, CAREER_TEAM);
 
     let outside = finished;
