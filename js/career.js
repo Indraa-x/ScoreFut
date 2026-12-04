@@ -23,17 +23,18 @@ export const CAREER_KEY = 'coach-career';
 export const CAREER_CALENDAR_VERSION = 3;
 export const CAREER_TEAM = 'career-user';
 export const CHAMPIONS_PLACES = 4;
+export const EUROPA_PLACES = 3;
 const southAmerican = career => Object.hasOwn(LIBERTADORES_PLACES,career.leagueId);
 export const careerContinental = career => career.champions?.tournament.competition ?? (southAmerican(career) ? 'libertadores' : 'champions');
-export const continentalLabel = competition => ({libertadores:'Libertadores',sudamericana:'Sul-Americana',champions:'Champions League'})[competition];
+export const continentalLabel = competition => ({libertadores:'Libertadores',sudamericana:'Sul-Americana',champions:'Champions League',europa:'Europa League'})[competition];
 export const SUDAMERICANA_PLACES = 6;
 export const careerContinentalDates = career => careerContinental(career)==='sudamericana' ? SUDAMERICANA_DATES : LIBERTADORES_DATES;
 export const careerContinentalName = career => continentalLabel(careerContinental(career));
 const hasLibertadoresTitleBerth = competition => competition === 'libertadores' || competition === 'sudamericana';
 export const careerContinentalTitleBerth = career => {
   const tournament = career.champions?.tournament;
-  return tournament?.complete && tournament.championId === CAREER_TEAM
-    ? tournament.competition ?? 'champions' : null;
+  if (!tournament?.complete || tournament.championId !== CAREER_TEAM || tournament.competition === 'europa') return null;
+  return tournament.competition ?? 'champions';
 };
 export const careerContinentalPlaces = career => LIBERTADORES_PLACES[career.leagueId] ?? (careerHasChampions(career) ? CHAMPIONS_PLACES : 0);
 const championsLeagues = CAREER_LEAGUES.filter(league => !careerCalendarYearLeague(league.id));
@@ -720,6 +721,11 @@ function createContinentalEdition(career, groups, seed, competition = careerCont
 export function migrateCareerChampions(career) {
   if (career.champions) {
     const {tournament, replay} = career.champions;
+    const last = career.seasons.at(-1);
+    if (!tournament.competition && tournament.complete && last && qualifiesForEuropa(last.position) &&
+        last.championsWinner !== CAREER_TEAM && !tournament.teams.some(team => team.id === CAREER_TEAM)) {
+      return {...career, champions:createCareerEuropa(career, null)};
+    }
     const transferred = enterSudamericanaPlayoffs(career);
     if (transferred !== career) return transferred;
     if(tournament.competition==='libertadores' && !tournament.teams.some(team=>team.id===CAREER_TEAM)){
@@ -750,9 +756,27 @@ export function migrateCareerChampions(career) {
     if(last)return {...career,champions:nextSouthAmericanCup(career,null,last.position)};
     return career;
   }
+  if (careerHasChampions(career) && !career.champions && qualifiesForEuropa(career.seasons.at(-1)?.position))
+    return {...career, champions:createCareerEuropa(career, null)};
   if (career.season !== 1 || !startsInChampions(career.clubId)) return career;
   const seed = hashSeed(`${career.seed}:2026-27:champions`);
   return {...career, champions: createChampionsEdition(career, FIRST_CHAMPIONS_FIELD, seed)};
+}
+
+const qualifiesForEuropa = position => position > CHAMPIONS_PLACES && position <= CHAMPIONS_PLACES + EUROPA_PLACES;
+
+function createCareerEuropa(career, domesticTable) {
+  const seed = hashSeed(`${career.seed}:${career.season}:europa`);
+  const rank = career.seasons.at(-1).position;
+  const field = championsLeagues.flatMap(league => {
+    const own = league.id === career.leagueId;
+    if (own && domesticTable) return domesticTable.slice(CHAMPIONS_PLACES, CHAMPIONS_PLACES + EUROPA_PLACES).map(row => row.id);
+    const ids = simulatedLeagueQualifiers(career, league, CHAMPIONS_PLACES + EUROPA_PLACES + Number(own))
+      .filter(id => id !== career.clubId);
+    if (own) ids.splice(rank - 1, 0, CAREER_TEAM);
+    return ids.slice(CHAMPIONS_PLACES, CHAMPIONS_PLACES + EUROPA_PLACES);
+  });
+  return createContinentalEdition(career, [shuffled(field, mulberry32(seed))], seed, 'europa');
 }
 
 function nextCareerChampions(career, domesticTable, titleBerth) {
@@ -847,6 +871,7 @@ function enterSudamericanaPlayoffs(career) {
 }
 
 export function careerContinentalMatchdays(career) {
+  if (careerContinental(career) === 'europa') return [4,6,8,10,12,14,17,20,24,25,28,29,32];
   if(!southAmerican(career))return CAREER_CHAMPIONS_MATCHDAYS;
   const rounds=careerLeague(career.leagueId).rounds;
   const year=2025+career.season;
@@ -936,7 +961,12 @@ export function advanceCareerSeason(career) {
     .map(({home, away, expulsions}) => ({home, away, expulsions}));
   if (carryover?.length) next.leagueCarryover = carryover;
   else delete next.leagueCarryover;
-  if (careerHasChampions(career)) next.champions = nextCareerChampions(career, table, careerContinentalTitleBerth(career) === 'champions');
+  if (careerHasChampions(career)) {
+    const titleBerth = careerContinentalTitleBerth(career) === 'champions';
+    next.champions = !titleBerth && qualifiesForEuropa(position)
+      ? createCareerEuropa(next, table) : nextCareerChampions(career, table, titleBerth);
+    if (next.champions.tournament.competition === 'europa') next.calendar.competition = 'europa';
+  }
   if (southAmerican(career)) {
     next.champions = nextSouthAmericanCup(next, table, position);
     next.calendar.competition = careerContinental(next);

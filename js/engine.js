@@ -711,20 +711,31 @@ function groupFixtures(groups, balancedHome = false) {
   }))));
 }
 
+function europaLeagueFixtures(group) {
+  // Each step links clubs in even cycles. Alternate edges to make two matchdays.
+  return [1, 2, 3, 5].flatMap((step, index) => group.teamIds.map((homeId, slot) => {
+    const round = index * 2 + (step === 2 ? Math.floor(slot / 2) : slot) % 2 + 1;
+    const awayId = group.teamIds[(slot + step) % group.teamIds.length];
+    return {id:`europa-${round}-${slot}`, stage:'group', stageLabel:`Fase de liga · rodada ${round}`,
+      groupId:group.id, round, homeId, awayId, result:null};
+  })).sort((a, b) => a.round - b.round);
+}
+
 export function createCareerChampionsTournament(teams, groupIds, userTeamId, seed, competition = 'champions', playoffEntrants = []) {
   const groups = groupIds.map((teamIds, index) => {
     const id = String.fromCharCode(65 + index);
-    return {id, name: `Grupo ${id}`, teamIds, standings: []};
+    return {id, name: competition === 'europa' ? 'Fase de liga' : `Grupo ${id}`, teamIds, standings: []};
   });
-  const matches = groupFixtures(groups, true);
-  if (competition !== 'champions') matches.push(...matches.map(match => ({
+  const europa = competition === 'europa';
+  const matches = europa ? europaLeagueFixtures(groups[0]) : groupFixtures(groups, true);
+  if (competition !== 'champions' && !europa) matches.push(...matches.map(match => ({
     ...match, id:match.id+'-return', round:match.round+3,
     stageLabel:`Grupo ${match.groupId} · rodada ${match.round+3}`, homeId:match.awayId, awayId:match.homeId,
   })));
   const tournament = {
     mode: 'champions', seed: hashSeed(seed), rngState: mulberry32(seed).getState(), settings: {...SIMULATION_SETTINGS},
-    userTeamId, teams, groups, matches, ...(competition !== 'champions' && {competition,groupRounds:6}), ...(playoffEntrants.length && {playoffEntrants}), bracket: [], progressRound: 0, userMatches: [],
-    championId: null, complete: false, knockoutFormat: 'two-legged', cupStages: [...KNOCKOUT_STAGES], careerGroupSeeds: true, independentFixtures: true,
+    userTeamId, teams, groups, matches, ...(competition !== 'champions' && {competition,groupRounds:europa ? 8 : 6}), ...(playoffEntrants.length && {playoffEntrants}), bracket: [], progressRound: 0, userMatches: [],
+    championId: null, complete: false, knockoutFormat: 'two-legged', cupStages: europa ? KNOCKOUT_STAGES.slice(1) : [...KNOCKOUT_STAGES], careerGroupSeeds: true, independentFixtures: true,
   };
   tournament.groups = standingsFor(tournament);
   tournament.campaign = campaignFor(tournament);
@@ -915,7 +926,7 @@ function playCupRound(tournament, changesForMatch) {
       : null;
     const matchRng = next.independentFixtures ? mulberry32(hashSeed(`${next.seed}:${match.id}`)) : rng;
     match.result = simulateMatch(home, away, matchRng, {knockout:match.stage === 'final',
-      extraTimeAllowed:match.stage === 'final' || match.leg === 2 && !next.competition,
+      extraTimeAllowed:match.stage === 'final' || match.leg === 2 && (!next.competition || next.competition === 'europa'),
       stoppageTimeAllowed:true, extraTimeTrigger:aggregateDrawNeedsExtraTime, neutral:!!match.neutral,mode:next.mode,settings:next.settings,matchChanges:changesForMatch(match)});
     if (match.stage === 'final') {
       tie.winnerId = match.result.winnerId;
@@ -1018,11 +1029,11 @@ function standingsFor(tournament) {
     });
     // After points, goal difference, and goals scored, seeded drawing of lots
     // breaks a perfect tie. Club spelling and editorial strength give no edge.
-    if(tournament.competition)
+    if(tournament.competition && tournament.competition !== 'europa')
       libertadoresGroupOrder(rows,tournament.matches.filter(match=>match.groupId===group.id),tournament.seed);
     else if(tournament.mode==='world-cup')rows.splice(0,rows.length,...worldCupGroupOrder(rows,tournament.matches.filter(match=>match.groupId===group.id),id=>hashSeed(`${tournament.seed}:${id}`)));
     else rows.sort((a, b) => b.points - a.points || (tournament.mode==='brasileirao'?b.wins-a.wins:0) || b.goalDifference - a.goalDifference || b.goalsFor - a.goalsFor || hashSeed(`${tournament.seed}:${a.teamId}`) - hashSeed(`${tournament.seed}:${b.teamId}`));
-    if (tournament.mode!=='brasileirao' && rows.every(row => row.played === (tournament.groupRounds ?? group.teamIds.length-1))) rows.forEach((row, index) => { row.qualified = index < (tournament.careerGroupSeeds && !tournament.competition ? 4 : 2); });
+    if (tournament.mode!=='brasileirao' && rows.every(row => row.played === (tournament.groupRounds ?? group.teamIds.length-1))) rows.forEach((row, index) => { row.qualified = index < (tournament.competition === 'europa' ? 8 : tournament.careerGroupSeeds && !tournament.competition ? 4 : 2); });
     return { ...group, standings: rows };
   });
   return groups;
@@ -1066,6 +1077,12 @@ function campaignFor(tournament) {
 
 function appendCareerRound16(tournament) {
   const rng = mulberry32(tournament.rngState);
+  if (tournament.competition === 'europa') {
+    const ranked = tournament.groups[0].standings;
+    const pairs = [0, 3, 1, 2].map(index => [ranked[7-index].teamId, ranked[index].teamId]);
+    appendCupStage(tournament, 'quarter', [], rng, 0, pairs);
+    return;
+  }
   if(tournament.competition === 'sudamericana'){
     const rank=(a,b)=>b.points-a.points || b.goalDifference-a.goalDifference || b.goalsFor-a.goalsFor;
     const runners=tournament.groups.map(group=>group.standings[1]).sort(rank);
@@ -1091,7 +1108,7 @@ function appendCareerRound16(tournament) {
 }
 
 export function upgradeCareerChampionsBracket(tournament) {
-  if (!tournament || tournament.cupStages?.[0] !== 'quarter' || tournament.matches.some(match => match.stage !== 'group' && match.result)) return tournament;
+  if (!tournament || tournament.competition === 'europa' || tournament.cupStages?.[0] !== 'quarter' || tournament.matches.some(match => match.stage !== 'group' && match.result)) return tournament;
   const next = {...tournament, careerGroupSeeds: true, cupStages: [...KNOCKOUT_STAGES],
     matches: tournament.matches.filter(match => match.stage === 'group'), bracket: []};
   next.groups = standingsFor(next);

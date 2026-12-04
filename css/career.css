@@ -2247,3 +2247,17 @@ img:is([src*="/libertadores-trophy.png"],[src*="/sudamericana.png"]) {
 .career-sula-playoff-row > :first-child { box-shadow:inset 3px 0 light-dark(#62758b,#a7bbce); }
 .career-sula-playoffs { margin-bottom:16px; }
 .career-sula-playoffs > div:last-child { display:grid; grid-template-columns:repeat(auto-fit,minmax(82px,1fr)); gap:12px; padding:12px; }
+
+.career-competition-brand[data-league="europa"] {
+  --league-gradient-light: linear-gradient(100deg,#9b4200,#503115);
+  --league-gradient-dark: linear-gradient(100deg,#ffad50,#f5dcc1);
+}
+:is(.career-competition-switch,.career-calendar) [data-competition="europa"] {
+  --switch-a:#b24b0c; --switch-b:#f58a23; --switch-edge:#ffae5c;
+}
+.career-europa-zone > :first-child { box-shadow: inset 3px 0 light-dark(#a45413,#f4a153); }
+.career-relegation-divider.career-europa-zone { color: light-dark(#93490e,#ffb361); }
+[data-continental="europa"] :is(.champions-tree-lines,.career-vertical-lines) .is-winning { stroke: #f4a153; }
+:is(.career-competition-switch [data-competition="europa"],[data-continental="europa"] .career-ucl-heading,.career-competition-brand[data-league="europa"]) img {
+  filter: drop-shadow(0 0 2px #fff8);
+}

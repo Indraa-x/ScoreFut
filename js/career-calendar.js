@@ -25,7 +25,7 @@ export function careerCalendarRange(career) {
   const last=stored?[...stored.league,...stored.champions].filter(calendarValidDay).sort().at(-1):null;
   const end=rounds ? calendarAddDays(year+'-'+rounds.at(-1)[0],4)
     : calendarAddDays(first,7*(careerFixtures(career).length-1)+4);
-  const continentalEnd=continental(career)?year+'-12-03':end;
+  const continentalEnd=continental(career) && continental(career)!=='europa'?year+'-12-03':end;
   return {first,start:calendarAddDays(first,-3),end:[end,continentalEnd,last].filter(Boolean).sort().at(-1)};
 }
 function legacyFixtureDay(first, competition, round) {
@@ -132,7 +132,7 @@ function calendarSchedule(career) {
       const activeLeague=career.replay?.season===career.season && career.replay.round===career.round;
       const orderRound=newContinental?Math.max(round,career.round+Number(activeLeague)):round;
       entries.push({competition:'champions',index,order:orderRound*2+1+index/20,
-        anchor:cup ? first.slice(0,4)+'-'+careerContinentalDates(career)[index] : calendarAddDays(first,(round-1)*7+3+(hash+index+1)%2),
+        anchor:cup && cup !== 'europa' ? first.slice(0,4)+'-'+careerContinentalDates(career)[index] : calendarAddDays(first,(round-1)*7+3+(hash+index+1)%2),
         fixed:previous && (played.has(index+1) || active===index+1) ? previous.champions[index] : null});
     });
   }

@@ -6,6 +6,7 @@ import {
   commitCareerChampionsMatch, commitCareerRound, createCareer, migrateCareerChampions, nextCareerMatch,
   prepareCareerChampionsMatch, prepareCareerRound,
 } from '../js/career.js';
+import {advanceCareerCalendar, careerCalendarEvents, careerCalendarRange} from '../js/career-calendar.js';
 import {initCareer} from '../js/career-controller.js';
 import {playNextRound} from '../js/engine.js';
 import {renderCareer} from '../js/career-view.js';
@@ -247,4 +248,47 @@ test('the Champions titleholder returns outside the domestic top four', () => {
   assert.ok(table.slice(0, 4).every(row => ids.includes(row.id)));
   assert.ok(ids.includes(CAREER_TEAM));
   assert.ok(careerChampionsFixture(next));
+});
+
+test('Europa League takes fifth through seventh across the four European leagues and skips playoffs', () => {
+  for (const leagueId of ['bundesliga', 'premier', 'laliga', 'seriea']) {
+    const start = createCareer(42, careerLeague(leagueId).teams[0].id);
+    const {opponentIds} = start;
+    for (const position of [4, 5, 6, 7, 8]) {
+      const results = [[
+        ...opponentIds.slice(0, position - 1).map(id => ({home:id,away:CAREER_TEAM,homeGoals:2,awayGoals:0})),
+        {home:CAREER_TEAM,away:opponentIds.at(-1),homeGoals:1,awayGoals:0},
+      ]];
+      const finished = {...start, round:careerFixtures(start).length, champions:undefined, results};
+      assert.equal(careerTable(finished).findIndex(row => row.id === CAREER_TEAM) + 1, position);
+      const next = advanceCareerSeason(finished);
+      const tournament = next.champions.tournament;
+      if (position < 5 || position > 7) {
+        assert.equal(tournament.competition, undefined);
+        continue;
+      }
+      assert.equal(tournament.competition, 'europa');
+      assert.equal(new Set(tournament.groups[0].teamIds).size, 12);
+      assert.ok(careerTable(finished).slice(4,7).every(row => tournament.groups[0].teamIds.includes(row.id)));
+      assert.match(renderCareer(finished, 'overview', ui), /vaga na próxima Europa League/);
+      for (const id of tournament.groups[0].teamIds) {
+        const games = tournament.matches.filter(game => [game.homeId,game.awayId].includes(id));
+        assert.equal(new Set(games.map(game => game.round)).size, 8);
+        assert.equal(new Set(games.map(game => game.homeId === id ? game.awayId : game.homeId)).size, 8);
+        assert.equal(games.filter(game => game.homeId === id).length, 4);
+      }
+      if (leagueId === 'laliga' && position === 5) {
+        const calendar = careerCalendarEvents(next);
+        assert.equal(calendar.filter(event => event.continentalId === 'europa').length, 8);
+        assert.equal(new Set(calendar.map(event => event.date)).size, calendar.length);
+        const end = advanceCareerCalendar(next, careerCalendarRange(next).end);
+        assert.ok(careerCalendarEvents(end).filter(event => event.continentalId === 'europa').every(event => event.result));
+        assert.ok(end.champions.tournament.complete);
+        assert.deepEqual(end.champions.tournament.bracket.map(stage => stage.stage), ['quarter','semi','final']);
+        const html = renderCareer(end,'standings',ui,null,undefined,undefined,undefined,
+          {standingsCompetition:'champions',championsView:'knockout'});
+        assert.match(html, /europa-league-trophy\.png/);
+      }
+    }
+  }
 });
