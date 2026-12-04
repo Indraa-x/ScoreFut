@@ -1606,7 +1606,7 @@ body > .career-drag-avatar {
   .career-ucl-table :is(td, th) { padding: 14px 10px; }
 }
 .career-competition-switch .career-season-crest { width: 26px; height: 26px; flex: 0 0 26px; }
-.career-competition-switch button[data-competition="champions"] img, .career-ucl:not([data-continental="libertadores"]) .career-ucl-heading img { filter: brightness(0) invert(.8); }
+.career-competition-switch button[data-competition="champions"] img, .career-ucl[data-continental="champions"] .career-ucl-heading img { filter: brightness(0) invert(.8); }
 .career-ucl .career-table-team .career-season-crest { width: 36px; height: 36px; flex: 0 0 36px; }
 .career-ucl-absent { font-size: 13px; margin: 12px 0; }
 :is(.career-competition-switch,.career-calendar) [data-competition="champions"] { --switch-a: #111b58; --switch-b: #2856bc; --switch-edge: #759bff; }
@@ -2226,9 +2226,21 @@ html[data-theme="dark"] .career-calendar-day:is([data-competition="champions"],[
   --zone-glow: #c99946;
 }
 .career-libertadores-qualified > :first-child { box-shadow: inset 3px 0 light-dark(#916321,#d6aa59); }
-img[src*="/libertadores-trophy.png"] {
+img:is([src*="/libertadores-trophy.png"],[src*="/sudamericana.png"]) {
   filter: url('../assets/competitions/libertadores-transparency.svg#remove-black');
 }
 .career-libertadores-award { flex: none; object-fit: contain; }
 [data-continental="libertadores"] .champions-tree-lines .is-winning,
 [data-continental="libertadores"] .career-vertical-lines .is-winning { stroke: #d6aa59; }
+
+.career-competition-brand[data-league="sudamericana"] {
+  --league-gradient-light: linear-gradient(100deg,#49586a,#87651a);
+  --league-gradient-dark: linear-gradient(100deg,#edf4ff,#f3cf73);
+}
+:is(.career-competition-switch,.career-calendar) [data-competition="sudamericana"] {
+  --switch-a:#536174; --switch-b:#ac853a; --switch-edge:#c4d0dd;
+}
+:is(.career-sula-zone,.career-sula-playoff-row) > :first-child { box-shadow:inset 3px 0 light-dark(#62758b,#a7bbce); }
+.career-sula-zone .career-relegation-heading strong { color:light-dark(#47586d,#c2d2e3); }
+.career-sula-playoffs { margin-bottom:16px; }
+.career-sula-playoffs > div:last-child { display:grid; grid-template-columns:repeat(auto-fit,minmax(82px,1fr)); gap:12px; padding:12px; }

@@ -8,7 +8,7 @@ import {assetUrl} from './asset-url.js';
 import {championConfetti} from './celebration.js';
 import {careerClubStats} from './career.js';
 import {competitionLogo} from '../data/competitions.js';
-import {renderChampionsStages, renderChampionsTieDetails, championsGroup, renderVerticalChampionsBracket} from './champions-view.js';
+import {renderChampionsStages, renderSudamericanaPlayoffs, renderChampionsTieDetails, championsGroup, renderVerticalChampionsBracket} from './champions-view.js';
 import {CAREER_LEAGUES, careerLeague, careerSeasonLabel} from '../data/career-leagues.js';
 import {seasonCrest} from './career-setup-view.js';
 import {FORMATIONS, ROLE_COMPATIBILITY, calculateTeam} from './engine.js';
@@ -20,7 +20,7 @@ import {renderMatchGoals} from './match-goals.js';
 import {currentMatch} from './match-session.js';
 import {matchHasEnded, penaltyProgress} from './match-penalties.js';
 import {
-  CAREER_CRESTS, CAREER_STYLES, CAREER_TEAM, careerChampionsFixture, careerNextCompetition, careerContinental, careerContinentalName, careerContinentalPlaces, careerClub, careerStyle,
+  CAREER_CRESTS, CAREER_STYLES, CAREER_TEAM, careerChampionsFixture, careerNextCompetition, careerContinental, careerContinentalName, careerContinentalPlaces, continentalLabel, SUDAMERICANA_PLACES, careerClub, careerStyle,
   careerCompetitionName, careerDestinations, careerFixtures, careerPicks, careerRelegation, careerRosterLimit, careerTable, careerTopScorers, careerSeasonScorers, nextCareerMatch,
 } from './career.js';
 
@@ -221,8 +221,9 @@ function standings(career, ui, rows) {
   const {firstRelegation, playoffPosition} = careerRelegation(career);
   const relegationLabel = seasonFinished ? 'Rebaixados' : 'Zona de rebaixamento';
   const continentalPlaces = careerContinentalPlaces(career);
-  const continentalName = careerContinentalName(career);
-  return `<section class="career-card panel career-standings" data-continental="${careerContinental(career)}" aria-labelledby="career-standings-title">
+  const southAmerican = careerContinental(career) !== 'champions';
+  const continentalName = southAmerican ? 'Libertadores' : 'Champions League';
+  return `<section class="career-card panel career-standings" data-continental="${southAmerican ? 'libertadores' : 'champions'}" aria-labelledby="career-standings-title">
     <header class="career-standings-header">
       <h2 id="career-standings-title">Classificação</h2>
       <p class="muted">${esc(careerCompetitionName(career))} · ${career.round ? `Rodada ${career.round} de ${totalRounds}` : 'Pré-temporada'}</p>
@@ -246,10 +247,12 @@ function standings(career, ui, rows) {
           const inRelegationZone = position >= firstRelegation;
           const inPlayoff = position === playoffPosition;
           const inChampionsZone = position <= continentalPlaces;
-          const rowClass = [isOwn && 'career-own-row', inRelegationZone && 'career-relegation-row', inPlayoff && 'career-relegation-playoff', inChampionsZone && 'career-champions-zone'].filter(Boolean).join(' ');
+          const inSulaZone = southAmerican && position>continentalPlaces && position<=continentalPlaces+SUDAMERICANA_PLACES;
+          const rowClass = [isOwn && 'career-own-row', inRelegationZone && 'career-relegation-row', inPlayoff && 'career-relegation-playoff', inChampionsZone && 'career-champions-zone', inSulaZone && 'career-sula-zone'].filter(Boolean).join(' ');
           const status = inRelegationZone ? (seasonFinished ? 'Rebaixado' : 'Na zona de rebaixamento') : (inPlayoff ? 'Na posição de repescagem' : '');
           const zone = inChampionsZone && position === 1
             ? {label: continentalName, style: 'career-champions-divider', icon: 'trophy'}
+            : inSulaZone && position===continentalPlaces+1 ? {label:'Sul-Americana',style:'career-sula-zone',icon:'trophy'}
             : inPlayoff ? {label: 'Repescagem', style: 'career-relegation-playoff', icon: 'subs'}
             : position === firstRelegation ? {label: relegationLabel, style: 'career-relegation-row', icon: 'arrow'} : null;
           const draws = row.points - row.wins * 3;
@@ -362,7 +365,10 @@ function championsStandings(career, ui, view = {}) {
   const winner = tournament.championId;
   const [winnerPrimary, winnerSecondary] = winner ? careerClub(career, winner).cores ?? ['#19734b', '#ffffff'] : [];
   const year = 2025 + career.season;
-  const lib = careerContinental(career) === 'libertadores';
+  const competition = careerContinental(career);
+  const lib = competition !== 'champions';
+  const sula = competition === 'sudamericana';
+  const trophy = sula ? 'assets/competitions/sudamericana-trophy.png' : 'assets/competitions/libertadores-trophy.png';
   const label = careerContinentalName(career);
   return `<section class="career-card panel career-standings career-ucl" data-continental="${careerContinental(career)}">
     <header class="career-standings-header"><h2>Classificação</h2><p class="career-ucl-heading">${championsLogo(career)}${label} · ${lib ? year : `${String(year).slice(-2)}/${String(year + 1).slice(-2)}`}</p></header>
@@ -371,8 +377,8 @@ function championsStandings(career, ui, view = {}) {
       <button type="button" data-action="career-champions-view" data-value="groups" aria-pressed="${!knockout}">Grupos</button>
       <button type="button" data-action="career-champions-view" data-value="knockout" aria-pressed="${knockout}">Mata-mata</button>
     </div>
-    ${winner ? `<div class="career-ucl-winner" style="--winner-primary:${esc(winnerPrimary)};--winner-secondary:${esc(winnerSecondary)}">${lib ? `<img class="career-libertadores-award" src="${assetUrl('assets/competitions/libertadores-trophy.png')}" width="32" height="48" alt="Taça da Libertadores">` : clubBadge(career, winner, ui)}<span>Campeão <strong>${esc(careerClub(career, winner).nome)}</strong></span></div>` : ''}
-${knockout ? `<div class="career-ucl-desktop champions-competition career-ucl-bracket">${renderChampionsStages({...view, championsView: 'knockout', tournament}, careerChampionsHelpers(career, ui))}</div>
+    ${winner ? `<div class="career-ucl-winner" style="--winner-primary:${esc(winnerPrimary)};--winner-secondary:${esc(winnerSecondary)}">${lib ? `<img class="career-libertadores-award" src="${assetUrl(trophy)}" width="32" height="48" alt="Taça da ${label}">` : clubBadge(career, winner, ui)}<span>Campeão <strong>${esc(careerClub(career, winner).nome)}</strong></span></div>` : ''}
+${knockout ? `${sula ? renderSudamericanaPlayoffs(tournament, careerChampionsHelpers(career, ui)) : ''}<div class="career-ucl-desktop champions-competition career-ucl-bracket">${renderChampionsStages({...view, championsView: 'knockout', tournament}, careerChampionsHelpers(career, ui))}</div>
       <div class="career-ucl-mobile">${renderVerticalChampionsBracket(tournament, careerChampionsHelpers(career, ui))}</div>`
       : group ? `<div class="career-ucl-groups" role="group" aria-label="Escolher grupo">${tournament.groups.map(item => `<button type="button" data-action="career-champions-group" data-value="${esc(item.id)}" aria-pressed="${item.id === group.id}">Grupo ${esc(item.id)}${item.teamIds.includes(CAREER_TEAM) ? '<i aria-label="Seu grupo"></i>' : ''}</button>`).join('')}</div>
       <div class="career-ucl-group-list">${tournament.groups.map(item => {
@@ -381,7 +387,7 @@ ${knockout ? `<div class="career-ucl-desktop champions-competition career-ucl-br
           <div class="career-ucl-group-title"><h3>${esc(current.name)}</h3><span>${current.complete ? 'Grupo encerrado' : 'Fase de grupos'}</span></div>
           <div class="career-table-wrap" tabindex="0" role="region" aria-label="Tabela do ${esc(current.name)}"><table class="career-table career-ucl-table" aria-label="Classificação do ${esc(current.name)}">
             <thead><tr><th scope="col">Pos.</th><th scope="col">Clube</th><th scope="col">Pts</th><th scope="col">J</th><th scope="col" class="career-ucl-extra">V</th><th scope="col" class="career-ucl-extra">E</th><th scope="col" class="career-ucl-extra">D</th><th scope="col">SG</th></tr></thead>
-            <tbody>${current.standings.map((row, index) => `<tr class="${row.teamId === CAREER_TEAM ? 'career-own-row' : ''}${lib && index < 2 ? ' career-libertadores-qualified' : ''}">
+            <tbody>${current.standings.map((row, index) => `<tr class="${row.teamId === CAREER_TEAM ? 'career-own-row' : ''}${lib && index < 2 ? sula && index===1 ? ' career-sula-playoff-row' : ' career-libertadores-qualified' : ''}">
               <td>${index + 1}</td><th scope="row"><span class="career-table-team">${clubBadge(career, row.teamId, ui)}<span>${esc(careerClub(career, row.teamId).nome)}</span></span></th>
               <td class="career-table-points">${row.points}</td><td>${row.played}</td><td class="career-ucl-extra">${row.wins}</td><td class="career-ucl-extra">${row.draws}</td><td class="career-ucl-extra">${row.losses}</td><td>${row.goalDifference > 0 ? '+' : ''}${row.goalDifference}</td>
             </tr>`).join('')}</tbody></table></div></section>`;
@@ -426,7 +432,7 @@ function seasonEnd(career, ui, position, message, earnedChampions) {
     </div>` : '<p class="career-season-empty">Nenhum gol registrado nesta temporada.</p>'}
     ${incomplete ? '<small class="career-season-note">Algumas partidas antigas não têm os autores dos gols registrados.</small>' : ''}
     <footer class="career-season-footer">
-      ${earnedChampions ? `<p>Seu clube garantiu vaga na próxima ${careerContinentalName(career)}.</p>` : ''}
+      ${earnedChampions ? `<p>Seu clube garantiu vaga na próxima ${earnedChampions}.</p>` : ''}
       ${button('Iniciar próxima temporada', 'career-next-season', String(career.season), true)}
     </footer>
   </section>`;
@@ -449,7 +455,10 @@ function overview(career, ui, rows, live) {
   const resume = european ? career.champions.replay?.id === championsFixture.id : career.replay?.round === career.round;
   const action = european ? 'career-champions-play' : 'career-play';
   const id = `${career.season}:${european ? championsFixture.id : career.round}`;
-  const earnedChampions = position <= careerContinentalPlaces(career);
+  const cutoff=careerContinentalPlaces(career);
+  const domesticCup=careerContinental(career)!=='champions';
+  const earnedChampions=position<=cutoff ? domesticCup?'Libertadores':'Champions League'
+    : domesticCup&&position<=cutoff+SUDAMERICANA_PLACES ? 'Sul-Americana' : '';
   const calendar = !liveMatch && fixture && !resume ? careerCalendarMonth(career) : null;
   if (!liveMatch && !fixture) return seasonEnd(career, ui, position, seasonFinish, earnedChampions);
   const match = liveMatch ? matchScoreboard(career, ui, live, liveMatch) : fixture
@@ -473,7 +482,7 @@ function overview(career, ui, rows, live) {
 
   ${career.seasons.length ? `<details class="career-card panel"><summary>Temporadas anteriores</summary><ul class="career-history">${[...career.seasons].reverse().map(season =>
     `<li>Temporada ${season.number} · ${season.position === 1 ? 'Campeão' : `${season.position}º lugar`} · ${season.points} pts · ${money(season.prize, career)} em premiação
-      ${season.championsWinner ? `<small>Campeão da ${careerContinentalName(career)}: ${esc(careerClub(career, season.championsWinner).nome)}</small>` : ''}
+      ${season.championsWinner ? `<small>Campeão da ${continentalLabel(season.continentalCompetition ?? (careerContinental(career)==='champions'?'champions':'libertadores'))}: ${esc(careerClub(career, season.championsWinner).nome)}</small>` : ''}
       ${season.relegated?.length ? `<small>Rebaixados: ${season.relegated.map(id => esc(careerClub(career, id).nome)).join(', ')}</small>` : ''}
     </li>`).join('')}</ul></details>` : ''}`;
 }
@@ -744,10 +753,11 @@ function club(career, ui, developmentState) {
       ${titles.length ? `<ul>${[...titles].reverse().map(title => {
         const european = title.competition === 'champions';
         const libertadores = title.competition === 'libertadores';
-        const trophy = european ? 'assets/competitions/champions-trophy.png'
+        const sula = title.competition === 'sudamericana';
+        const trophy = sula ? 'assets/competitions/sudamericana-trophy.png' : european ? 'assets/competitions/champions-trophy.png'
           : libertadores ? 'assets/competitions/libertadores-trophy.png' : SEASON_TROPHIES[career.leagueId];
         return `<li>${trophy ? `<img src="${assetUrl(trophy)}" alt="" width="64" height="80" loading="lazy">` : ''}
-          <div><strong>${esc(european || libertadores ? careerContinentalName(career) : careerCompetitionName(career))}</strong><span>Campeão · ${edition(title.season)}</span></div></li>`;
+          <div><strong>${esc(european || libertadores || sula ? continentalLabel(title.competition) : careerCompetitionName(career))}</strong><span>Campeão · ${edition(title.season)}</span></div></li>`;
       }).join('')}</ul>` : '<p class="muted">Sua história de títulos começa aqui.</p>'}
     </div>
   </section>${renderCareerDevelopment(career, ui, developmentState)}`;

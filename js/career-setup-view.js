@@ -2,6 +2,7 @@ import {assetUrl} from './asset-url.js';
 import {escapeHtml as esc} from './html.js';
 import {CAREER_LEAGUES, careerLeague, careerSeasonLabel, careerSeasonTeam} from '../data/career-leagues.js';
 import {careerPortraitUrl} from '../data/career-2026/player-portraits.js';
+import {startsInSudamericana} from '../data/career-2026/sudamericana.js';
 import {startsInLibertadores} from '../data/career-2026/libertadores.js';
 import {startsInChampions} from '../data/career-2026/champions-qualifiers.js';
 
@@ -36,7 +37,7 @@ function clubPreview(league, selected, hasSave, ui, state) {
     <div class="career-club-preview-brand">${seasonCrest(league,selected.crestIndex)}<span>${esc(league.name)}</span><h3>${esc(selected.nome)}</h3></div>
     <dl class="career-club-preview-stats"><div><dt>OVR médio</dt><dd>${average(selected)}</dd></div><div><dt>Jogadores</dt><dd>${selected.jogadores.length}</dd></div></dl>
     <div class="career-club-preview-stars"><h4>Destaques do elenco</h4>${stars.map(player=>{const photo=careerPortraitUrl(player);return `<div><span class="career-setup-player-photo">${ui.icon('users')}${photo ? `<img src="${esc(photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" decoding="async">` : ''}</span><span><strong>${esc(player.nome)}</strong><small>${esc(player.tags.join(' / '))}</small></span><b>${player.ovr}</b></div>`;}).join('')}</div>
-    <p class="career-club-preview-competition">${ui.icon(startsInChampions(selected.id)||startsInLibertadores(selected.id)?'trophy':'calendar')}${startsInChampions(selected.id)?'Liga nacional + Champions':startsInLibertadores(selected.id)?'Liga nacional + Libertadores':'Liga nacional'}</p>
+    <p class="career-club-preview-competition">${ui.icon(startsInChampions(selected.id)||startsInLibertadores(selected.id)||startsInSudamericana(selected.id)?'trophy':'calendar')}${startsInChampions(selected.id)?'Liga nacional + Champions':startsInLibertadores(selected.id)?'Liga nacional + Libertadores':startsInSudamericana(selected.id)?'Liga nacional + Sul-Americana':'Liga nacional'}</p>
     <button class="btn btn-primary" type="button" data-action="career-create"${state.full&&!hasSave?' disabled':''}>${hasSave?'Continuar campanha':state.full?'Limite de campanhas':'Iniciar campanha'}${ui.icon('arrow')}</button>
     ${state.full&&!hasSave?'<p class="career-club-catalog-note">Exclua uma campanha salva para iniciar outra.</p>':''}
   </aside>`;

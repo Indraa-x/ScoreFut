@@ -25,9 +25,9 @@ export function championsGroup(t,id) {
 
 const knockoutStages=t=>t.cupStages ? STAGES.filter(([id]) => t.cupStages.includes(id)) : STAGES;
 
-export function championsBracket(t) {
+export function championsBracket(t, stages = knockoutStages(t)) {
   const nodes=[];
-  for(const [stage,label,size] of knockoutStages(t)) {
+  for(const [stage,label,size] of stages) {
     const stored=t.bracket.find(item=>item.stage===stage);
     const ties=stored?.ties || stored?.matches?.map(match=>({id:match.id,teamIds:[match.homeId,match.awayId],matchIds:[match.id],winnerId:match.result?.winnerId})) || [];
     const previous=nodes.at(-1);
@@ -133,7 +133,7 @@ export function renderKnockoutBracket(s,helpers) {
     const nodes=side==='left'?round.slice(0,round.length/2):round.slice(round.length/2);
     return `<div class="champions-tree-column stage-${round[0].stage} ${side}" style="grid-column:${side==='left'?index+1:columns-index}" data-round="${round[0].stage}" role="group" aria-label="${esc(round[0].label)} · ${side==='left'?'lado esquerdo':'lado direito'}">${nodes.map(node=>renderTie(t,node,helpers)).join('')}</div>`;
   };
-  const trophy=assetUrl(t.competition==='libertadores'?'assets/competitions/libertadores-trophy.png':t.mode==='world-cup'?'assets/competitions/world-cup-trophy.png':t.mode==='copa-do-brasil'?'assets/competitions/brazil-cup-trophy.png':'assets/competitions/champions-trophy.png');
+  const trophy=assetUrl(t.competition==='sudamericana'?'assets/competitions/sudamericana-trophy.png':t.competition==='libertadores'?'assets/competitions/libertadores-trophy.png':t.mode==='world-cup'?'assets/competitions/world-cup-trophy.png':t.mode==='copa-do-brasil'?'assets/competitions/brazil-cup-trophy.png':'assets/competitions/champions-trophy.png');
   const beforeFinal=rounds.slice(0,-1);
   return `<section class="champions-knockout-panel panel knockout-board" aria-label="Chave do mata-mata"><h2 class="sr-only">O mata-mata · ${t.mode==='world-cup'?'Jogo único':'Ida e volta · Final única'}</h2>${redrawPending?'<p class="champions-bracket-pending">Confrontos a definir: as quartas serão sorteadas após as oitavas.</p>':!t.bracket.length?'<p class="champions-bracket-pending">Os confrontos serão definidos ao fim da fase de grupos.</p>':''}<div class="champions-mobile-bracket"><div class="champions-round-picker" role="group" aria-label="Escolher fase do mata-mata">${stages.map(([id,label],index)=>`<button data-action="${actionPrefix}round" data-value="${id}" aria-pressed="${index===active}">${esc(label.replace(' de final',''))}</button>`).join('')}</div><p class="knockout-scroll-hint">Deslize para acompanhar a chave completa</p></div><div class="champions-desktop-bracket knockout-scroll" tabindex="0" role="region" aria-label="Todos os confrontos até o campeão. Use as setas para percorrer a chave."><div class="champions-tree" style="--tree-columns:${columns};--tree-min-width:${Math.max(320,columns*100+20)}px"><svg class="champions-tree-lines" viewBox="0 0 ${columns*200} 560" preserveAspectRatio="none" fill="none" aria-hidden="true">${paths.join('')}</svg>${beforeFinal.map((round,index)=>column(round,index,'left')).join('')}<div class="champions-tree-center" style="grid-column:${center+1}" data-round="final" role="group" aria-label="Final"><div class="champions-tree-trophy${champion?' champions-mobile-winner':''}"><div class="knockout-champion-cup"><img src="${esc(trophy)}" alt="" width="80" height="100">${champion?badge(champion):''}</div>${champion?`<strong>${esc(shortName(champion))}</strong><span>CAMPEÃO</span>`:`<strong>${esc(competitionName(t.competition ?? t.mode))}</strong><span>À ESPERA DO CAMPEÃO</span>`}</div>${renderTie(t,rounds.at(-1)[0],helpers)}<span class="champions-final-tag">FINAL</span></div>${beforeFinal.map((round,index)=>({round,index})).reverse().map(({round,index})=>column(round,index,'right')).join('')}</div></div><p class="sr-only">${t.mode==='world-cup'?'Clique em um confronto para ver a partida.':'Placares agregados. Clique em um confronto para ver ida e volta.'} Os nomes riscados indicam equipes eliminadas.</p></section>`;
 }
@@ -164,8 +164,17 @@ export function renderVerticalChampionsBracket(t, helpers) {
     <svg class="career-vertical-lines" viewBox="0 0 1000 ${height}" preserveAspectRatio="none" aria-hidden="true">${paths.join('')}</svg>
     ${rows.map(({nodes, row}) => nodes.map((node, index) => `<div class="career-vertical-node${node.stage === 'final' ? ' is-final' : ''}" style="left:${(index + .5) * 100 / nodes.length}%;top:${row * 124 + 12}px">
       ${renderTie(t, node, helpers)}${node.stage === 'final' ? '<span class="career-vertical-final">Final</span>' : ''}</div>`).join('')).join('')}
-    ${champion ? `<div class="career-vertical-winner" style="top:${center * 124 + 6}px"><div><img src="${assetUrl(t.competition==='libertadores'?'assets/competitions/libertadores-trophy.png':'assets/competitions/champions-trophy.png')}" alt="" width="48" height="64">${badge(champion)}</div><strong>${esc(shortName(champion))}</strong><small>Campeão</small></div>` : ''}
+    ${champion ? `<div class="career-vertical-winner" style="top:${center * 124 + 6}px"><div><img src="${assetUrl(t.competition==='sudamericana'?'assets/competitions/sudamericana-trophy.png':t.competition==='libertadores'?'assets/competitions/libertadores-trophy.png':'assets/competitions/champions-trophy.png')}" alt="" width="48" height="64">${badge(champion)}</div><strong>${esc(shortName(champion))}</strong><small>Campeão</small></div>` : ''}
   </div>`;
+}
+
+export function renderSudamericanaPlayoffs(t, helpers) {
+  if(!t.bracket.some(stage=>stage.stage==='playoff'))return '';
+  const [nodes]=championsBracket(t,[['playoff','Playoffs',8]]);
+  return `<section class="career-ucl-group-card career-sula-playoffs">
+    <div class="career-ucl-group-title"><h3>Playoffs das oitavas</h3></div>
+    <div>${nodes.map(node=>renderTie(t,node,helpers)).join('')}</div>
+  </section>`;
 }
 
 export function renderChampionsStages(s,helpers) {
@@ -179,7 +188,8 @@ export function renderChampionsCompetition(s,helpers) {
 }
 
 export function renderChampionsTieDetails(t,id,{esc,badge}) {
-  const node=championsBracket(t).flat().find(node=>node.id===id && node.known);
+  const stages=id.startsWith('playoff-')?[['playoff','Playoffs',8]]:undefined;
+  const node=championsBracket(t,stages).flat().find(node=>node.id===id && node.known);
   if(!node)return '';
   const era=team=>team.id===t.userTeamId?'Elenco montado':String(team.ano || 'Elenco histórico');
   const legName=game=>node.games.length===1?'':game.leg===2?'Volta · ':'Ida · ';
