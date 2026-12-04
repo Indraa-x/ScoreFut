@@ -419,23 +419,30 @@ function careerChampionBackdrop(career, ui) {
   </div>`;
 }
 
-function europaChampion(career, ui, match) {
+const CONTINENTAL_TROPHIES = {
+  champions:'champions-trophy.png', europa:'europa-league-trophy.png',
+  libertadores:'libertadores-trophy.png', sudamericana:'sudamericana-trophy.png',
+};
+
+function continentalChampion(career, ui, match, competition) {
+  const label = continentalLabel(competition);
+  const trophy = CONTINENTAL_TROPHIES[competition];
   const {homeId, awayId, result} = match;
   const finalScore = `${careerClub(career, homeId).nome} ${result.homeGoals} × ${result.awayGoals} ${careerClub(career, awayId).nome}`;
   return `<section class="career-card panel career-season-end result-hero is-champion">
     ${careerChampionBackdrop(career, ui)}
     <header class="career-season-heading">
-      <span class="eyebrow">Europa League</span>
+      <span class="eyebrow">${label}</span>
       <h2>É campeão!</h2>
       <strong class="career-season-team">${esc(career.name)}</strong>
       <span class="career-season-year">${careerSeasonLabel(career.leagueId, career.season)}</span>
       <p>${esc(finalScore)}${result.penalties ? ` · Pênaltis ${result.penalties.join('–')}` : ''}</p>
     </header>
     <div class="career-season-award">
-      <img class="champion-trophy career-season-trophy" src="${assetUrl('assets/competitions/europa-league-trophy.png')}" alt="Taça da Europa League" width="240" height="260">
+      <img class="champion-trophy career-season-trophy" src="${assetUrl('assets/competitions/' + trophy)}" alt="Taça da ${label}" width="240" height="260">
     </div>
     <div class="career-season-footer">
-      <p>Vaga garantida na próxima Champions League.</p>
+      <p>Vaga garantida na próxima ${careerHasChampions(career) ? 'Champions League' : 'Libertadores'}.</p>
       ${button('Avançar', 'career-match-return', '', true)}
     </div>
   </section>`;
@@ -478,9 +485,9 @@ function seasonEnd(career, ui, position, message, earnedChampions) {
 
 function overview(career, ui, rows, live) {
   const liveMatch = live ? currentMatch(live) : null;
-  if (live?.tournament?.competition === 'europa' && liveMatch?.stage === 'final' &&
+  if (live?.tournament?.mode === 'champions' && liveMatch?.stage === 'final' &&
       liveMatch.result.winnerId === CAREER_TEAM && matchHasEnded(live, liveMatch)) {
-    return europaChampion(career, ui, liveMatch);
+    return continentalChampion(career, ui, liveMatch, live.tournament.competition ?? 'champions');
   }
   const european = careerNextCompetition(career) === 'champions';
   const championsFixture = european ? careerChampionsFixture(career) : null;

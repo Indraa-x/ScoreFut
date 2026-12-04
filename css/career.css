@@ -2233,6 +2233,9 @@ html[data-theme="dark"] .career-calendar-day:is([data-competition="champions"],[
 img:is([src*="/libertadores-trophy.png"],[src*="/sudamericana.png"]) {
   filter: url('../assets/competitions/libertadores-transparency.svg#remove-black');
 }
+.career-season-end.result-hero .career-season-trophy[src*="/libertadores-trophy.png"] {
+  filter: url('../assets/competitions/libertadores-transparency.svg#remove-black');
+}
 .career-libertadores-award { flex: none; object-fit: contain; }
 [data-continental="libertadores"] .champions-tree-lines .is-winning,
 [data-continental="libertadores"] .career-vertical-lines .is-winning { stroke: #d6aa59; }
