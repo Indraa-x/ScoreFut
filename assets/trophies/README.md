@@ -12,6 +12,7 @@ Transparent PNG assets used by the end-of-season screen.
 | ligue1.png | Ligue 1 | Lower-left trophy from the artwork supplied by Indraa. Adobe Stock preview 620427381. |
 | eredivisie.png | Eredivisie | Transparent artwork supplied by Indraa. |
 | portugal.png | Liga Portugal | Transparent artwork supplied by Indraa, resized for the game. |
+| uruguai.png | Campeonato Uruguaio | Illustration of the Copa Aníbal Z. Falco generated from the supplied silhouette. |
 
 ## Generation prompt set
 

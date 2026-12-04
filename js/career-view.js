@@ -415,6 +415,7 @@ const SEASON_TROPHIES = {
   ligue1: 'assets/trophies/ligue1.png',
   eredivisie: 'assets/trophies/eredivisie.png',
   portugal: 'assets/trophies/portugal.png',
+  uruguai: 'assets/trophies/uruguai.png',
 };
 
 function careerChampionBackdrop(career, ui) {

@@ -41,15 +41,10 @@ for (const league of CAREER_LEAGUES) {
         scorers: [{name: scorer.nome, playerId: scorer.id, goals: 2, team: 'home'}]}]]};
     const html = renderCareer(career, 'overview', ui);
     assert.match(html, /É campeão!/);
-    if (league.id === 'uruguai') {
-      assert.doesNotMatch(html, /career-season-trophy/);
-      assert.match(html, /career-season-club/);
-    } else {
-      assert.match(html, new RegExp(`assets/trophies/${league.id}.png`));
-      const png = fs.readFileSync(new URL(`../assets/trophies/${league.id}.png`, import.meta.url));
-      assert.equal(png.subarray(1, 4).toString(), 'PNG');
-      assert.equal(png[25], 6, 'PNG includes an alpha channel');
-    }
+    assert.match(html, new RegExp(`assets/trophies/${league.id}.png`));
+    const png = fs.readFileSync(new URL(`../assets/trophies/${league.id}.png`, import.meta.url));
+    assert.equal(png.subarray(1, 4).toString(), 'PNG');
+    assert.equal(png[25], 6, 'PNG includes an alpha channel');
     assert.match(html, /champion-confetti/);
     assert.match(html, /Artilheiro do time/);
     assert.match(html, /data-career-portrait/);
