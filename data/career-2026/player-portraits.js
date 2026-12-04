@@ -212,6 +212,8 @@ const fc27Portrait = eaId => `https://ratings-images-prod.pulse.ea.com/FC27/comp
 
 export function careerPortraitUrl(player) {
   const {id: playerId, camisa} = player;
+  if (/^https:\/\/ratings-images-prod\.pulse\.ea\.com\/FC27\/components\/players\/p\d+\.webp$/.test(player.portraitUrl))
+    return player.portraitUrl;
   const argentinaEaId = ARGENTINA_FC27_PORTRAITS.get(playerId);
   if (argentinaEaId) return fc27Portrait(argentinaEaId);
   const argentinaPortrait = ARGENTINA_PORTRAITS.get(playerId);

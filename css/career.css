@@ -182,6 +182,10 @@ button.career-intro-card:hover { border-color: var(--green); background: var(--s
 .career-league-choice[data-value="brasileirao"] { --league-color: #c6ea49; }
 .career-league-choice[data-value="seriea"] { --league-color: #69aaff; }
 .career-league-choice[data-value="argentina"] { --league-color: #44d4ef; }
+.career-league-choice[data-value="ligue1"] { --league-color: #6599ff; }
+.career-league-choice[data-value="eredivisie"] { --league-color: #7fb4e0; }
+.career-league-choice[data-value="portugal"] { --league-color: #fd6573; }
+.career-league-choice[data-value="uruguai"] { --league-color: #81b5ff; }
 .career-league-choice-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 5px; }
 .career-league-mark, .career-save-mark {
   display: grid;
@@ -552,6 +556,22 @@ button.career-intro-card:hover { border-color: var(--green); background: var(--s
 .career-competition-brand[data-league="argentina"] {
   --league-gradient-light: linear-gradient(100deg, #006580, #735004);
   --league-gradient-dark: linear-gradient(100deg, #5ce6ff, #f5d17a);
+}
+.career-competition-brand[data-league="ligue1"] {
+  --league-gradient-light: linear-gradient(100deg, #1044b4, #2561a9);
+  --league-gradient-dark: linear-gradient(100deg, #7ca9ff, #fff);
+}
+.career-competition-brand[data-league="eredivisie"] {
+  --league-gradient-light: linear-gradient(100deg, #063554, #276684);
+  --league-gradient-dark: linear-gradient(100deg, #7fb4e0, #e0f5ff);
+}
+.career-competition-brand[data-league="portugal"] {
+  --league-gradient-light: linear-gradient(100deg, #082b65, #a42032);
+  --league-gradient-dark: linear-gradient(100deg, #a4beff, #ff7c8a);
+}
+.career-competition-brand[data-league="uruguai"] {
+  --league-gradient-light: linear-gradient(100deg, #235194, #745609);
+  --league-gradient-dark: linear-gradient(100deg, #9bc2ff, #f5d17a);
 }
 .career-competition-brand[data-league="seriea"] {
   --league-gradient-light: linear-gradient(100deg, #123a88, #00778e);
@@ -1620,6 +1640,10 @@ body > .career-drag-avatar {
 :is(.career-competition-switch,.career-calendar) [data-competition="seriea"] { --switch-a: #073d90; --switch-b: #0874b5; --switch-edge: #73ccff; }
 :is(.career-competition-switch,.career-calendar) [data-competition="brasileirao"] { --switch-a: #24551b; --switch-b: #4f7311; --switch-edge: #c9ed5d; }
 :is(.career-competition-switch,.career-calendar) [data-competition="argentina"] { --switch-a: #006781; --switch-b: #8a620a; --switch-edge: #5ce6ff; }
+:is(.career-competition-switch,.career-calendar) [data-competition="ligue1"] { --switch-a: #084ef3; --switch-b: #d4e2ff; --switch-edge: #85adff; }
+:is(.career-competition-switch,.career-calendar) [data-competition="eredivisie"] { --switch-a: #054668; --switch-b: #519ac2; --switch-edge: #8ad4f5; }
+:is(.career-competition-switch,.career-calendar) [data-competition="portugal"] { --switch-a: #082b65; --switch-b: #d92039; --switch-edge: #f5828f; }
+:is(.career-competition-switch,.career-calendar) [data-competition="uruguai"] { --switch-a: #235194; --switch-b: #e9b930; --switch-edge: #88b9ff; }
 .career-competition-switch button[aria-pressed="true"] { color: var(--text); background: linear-gradient(115deg, color-mix(in srgb, var(--switch-a) 18%, var(--surface)), color-mix(in srgb, var(--switch-b) 22%, var(--surface))); border-color: color-mix(in srgb, var(--switch-edge) 50%, var(--border)); box-shadow: inset 0 1px 0 #ffffff08; }
 .career-competition-switch button[aria-pressed="true"][data-competition="champions"] img { filter: brightness(0) invert(1); }
 .career-competition-switch button { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease, color .2s ease; }

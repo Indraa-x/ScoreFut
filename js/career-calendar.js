@@ -4,7 +4,7 @@ import {
   updateCareerTransferOffers,
 } from './career.js';
 
-import {careerLeague} from '../data/career-leagues.js';
+import {careerCalendarYearLeague, careerLeague} from '../data/career-leagues.js';
 
 const continental = career => career.champions?.tournament.competition;
 const DAY = 86400000;
@@ -17,10 +17,11 @@ export function calendarValidDay(day) {
 
 // League dates are placed around the campaign's round anchors.
 export function careerCalendarRange(career) {
-  const year=2025+career.season, european=career.leagueId && career.leagueId!=='brasileirao';
-  const rounds=careerLeague(career.leagueId)?.rounds;
+  const year=2025+career.season, european=career.leagueId && !careerCalendarYearLeague(career.leagueId);
+  const {rounds, openingDay} = careerLeague(career.leagueId) ?? {};
   const anchor=new Date(Date.UTC(year,european?7:0,european?15:24));
-  const first=rounds ? year+'-'+rounds[0][0] : iso(anchor.getTime()+((6-anchor.getUTCDay()+7)%7)*DAY);
+  const first = rounds || openingDay ? `${year}-${rounds?.[0][0] ?? openingDay}`
+    : iso(anchor.getTime()+((6-anchor.getUTCDay()+7)%7)*DAY);
   const stored=career.calendar?.season===career.season?career.calendar.schedule:null;
   const last=stored?[...stored.league,...stored.champions].filter(calendarValidDay).sort().at(-1):null;
   const end=rounds ? calendarAddDays(year+'-'+rounds.at(-1)[0],4)

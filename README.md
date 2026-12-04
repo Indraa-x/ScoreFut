@@ -6,7 +6,7 @@
 
 ## Modo carreira
 
-Escolha um clube entre as seis ligas disponíveis, no Brasil, na Argentina, na Inglaterra, na Espanha, na Itália ou na Alemanha. Defina os titulares e a tática, treine o elenco e negocie reforços. Para vender um jogador, coloque-o no mercado e avalie as propostas que chegarem.
+Escolha um clube em dez ligas. A carreira reúne Brasil, Argentina e Uruguai na América do Sul, além de Alemanha, Inglaterra, Espanha, Itália, França, Países Baixos e Portugal na Europa. Defina os titulares e a tática, treine o elenco e negocie reforços. Para vender um jogador, coloque-o no mercado e avalie as propostas que chegarem.
 
 Acompanhe os placares no calendário e veja como cada rodada mexe com a classificação e a artilharia. Conforme a campanha, seu clube pode disputar a **Champions League**, a **Europa League**, a **Libertadores** ou a **Sul-Americana** junto da liga nacional. Você pode guardar até três campanhas no navegador.
 

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CAREER_LEAGUES, careerCalendarYearLeague} from '../data/career-leagues.js';
+import {CAREER_LEAGUES} from '../data/career-leagues.js';
 import {CAREER_TEAM, careerFixtures, careerPicks, createCareer, migrateCareerRoster, prepareCareerRound} from '../js/career.js';
 import {positionFit} from '../js/engine.js';
 
 test('all modern clubs have eleven compatible starters and valid league fixtures', () => {
-  assert.deepEqual(CAREER_LEAGUES.map(league => league.teams.length), [18, 20, 20, 20, 20, 30]);
+  assert.deepEqual(CAREER_LEAGUES.map(league => league.teams.length), [18, 20, 20, 20, 20, 30, 18, 18, 18, 16]);
   for (const league of CAREER_LEAGUES) {
     const teams = new Set(league.teams.map(team => team.id));
     for (const team of league.teams) {
@@ -30,15 +30,19 @@ test('all modern clubs have eleven compatible starters and valid league fixtures
   }
 });
 
-test('European OVRs come from EA and South American estimates are explicitly flagged', () => {
+test('original European ratings stay official and expansion ratings expose their source', () => {
   const league = id => CAREER_LEAGUES.find(item => item.id === id);
   const players = id => league(id).teams.flatMap(team => team.jogadores);
   assert.equal(players('laliga').find(player => player.nome === 'Kylian Mbappé').ovr, 91);
   assert.equal(players('premier').find(player => player.nome === 'Erling Haaland').ovr, 91);
   assert.equal(players('bundesliga').find(player => player.nome === 'Harry Kane').ovr, 90);
-  assert.ok(CAREER_LEAGUES.filter(item => !careerCalendarYearLeague(item.id)).every(item => players(item.id).every(player => player.ratingKind === 'career-fc27')));
+  assert.ok(['bundesliga', 'premier', 'laliga', 'seriea'].every(id => players(id).every(player => player.ratingKind === 'career-fc27')));
   assert.ok(players('brasileirao').some(player => player.ratingKind === 'career-fc27'));
   assert.ok(players('brasileirao').some(player => player.ratingKind === 'career-estimate'));
+  for (const id of ['ligue1', 'eredivisie', 'portugal', 'uruguai']) {
+    assert.ok(players(id).some(player => player.ratingKind === 'career-fc27'));
+    assert.ok(players(id).some(player => player.ratingKind === 'career-estimate'));
+  }
   const argentina = players('argentina');
   assert.equal(argentina.filter(player => player.ratingKind === 'career-fc27').length, 875);
   assert.equal(argentina.filter(player => player.ratingKind === 'career-estimate').length, 348);

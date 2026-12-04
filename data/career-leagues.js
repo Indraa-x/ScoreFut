@@ -4,9 +4,13 @@ import laliga from './career-2026/laliga.js';
 import brasileirao from './career-2026/brasileirao.js';
 import seriea from './career-2026/seriea.js';
 import argentina from './career-2026/argentina.js';
+import ligue1 from './career-2026/ligue1.js';
+import eredivisie from './career-2026/eredivisie.js';
+import portugal from './career-2026/portugal.js';
+import uruguai from './career-2026/uruguai.js';
 import {CAREER_CLUB_COLORS} from './career-2026/club-colors.js';
 
-export const CAREER_LEAGUES = [bundesliga, premier, laliga, brasileirao, seriea, argentina].map(league => ({
+export const CAREER_LEAGUES = [bundesliga, premier, laliga, brasileirao, seriea, argentina, ligue1, eredivisie, portugal, uruguai].map(league => ({
   ...league,
   teams: league.teams.map(([code, nome, roster], index) => {
     const id = `career26-${league.id}-${code}`;

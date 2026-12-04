@@ -1,7 +1,7 @@
 import {playerInjured, progressCareerPlayers} from './career-development.js';
 import {allSquads} from '../data/game-squads.js';
 import {squadsForMode} from '../data/competitions.js';
-import {CAREER_LEAGUES, careerCalendarYearLeague, careerLeague, careerSeasonTeam} from '../data/career-leagues.js';
+import {CAREER_LEAGUES, careerLeague, careerSeasonTeam} from '../data/career-leagues.js';
 import {FIRST_LIBERTADORES_GROUPS, LIBERTADORES_DATES, LIBERTADORES_PLACES} from '../data/career-2026/libertadores.js';
 import {FIRST_SUDAMERICANA_GROUPS, SUDAMERICANA_DATES, startsInSudamericana} from '../data/career-2026/sudamericana.js';
 import {SUDAMERICANA_CLUBS} from '../data/career-2026/sudamericana-clubs.js';
@@ -37,7 +37,7 @@ export const careerContinentalTitleBerth = career => {
   return tournament.competition ?? 'champions';
 };
 export const careerContinentalPlaces = career => LIBERTADORES_PLACES[career.leagueId] ?? (careerHasChampions(career) ? CHAMPIONS_PLACES : 0);
-const championsLeagues = CAREER_LEAGUES.filter(league => !careerCalendarYearLeague(league.id));
+const championsLeagues = ['bundesliga', 'premier', 'laliga', 'seriea'].map(careerLeague);
 export const careerHasChampions = career => championsLeagues.some(league => league.id === career.leagueId);
 export const CAREER_STYLES = {
   balanced: {name: 'Equilibrado', description: 'Equilíbrio entre atacar e defender.'},
@@ -937,8 +937,10 @@ export function commitCareerChampionsMatch(career) {
 const relegationStarts = {bundesliga: 17, premier: 18, laliga: 18, brasileirao: 17, seriea: 18, argentina: 30};
 
 export function careerRelegation(career) {
-  const firstRelegation = relegationStarts[career.leagueId] ?? relegationStarts.brasileirao;
-  return {firstRelegation, playoffPosition: career.leagueId === 'bundesliga' ? firstRelegation - 1 : null};
+  const league = careerLeague(career.leagueId);
+  const firstRelegation = league?.relegationStart ?? relegationStarts[career.leagueId] ?? relegationStarts.brasileirao;
+  const playoffPosition = league?.playoffPosition ?? (career.leagueId === 'bundesliga' ? firstRelegation - 1 : null);
+  return {firstRelegation, playoffPosition};
 }
 
 export function advanceCareerSeason(career) {

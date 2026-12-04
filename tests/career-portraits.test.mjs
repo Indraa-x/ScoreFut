@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CAREER_LEAGUES, careerCalendarYearLeague} from '../data/career-leagues.js';
+import {CAREER_LEAGUES} from '../data/career-leagues.js';
 import {EA_PORTRAIT_IDS, EA_PORTRAIT_UNAVAILABLE} from '../data/career-2026/ea-portraits.js';
 import {BRAZIL_PORTRAITS} from '../data/career-2026/brasileirao-portraits.js';
 import {ARGENTINA_FC27_PORTRAITS} from '../data/career-2026/argentina-fc27-portraits.js';
 import {ARGENTINA_PORTRAITS} from '../data/career-2026/argentina-portraits.js';
 import {careerPortraitUrl} from '../data/career-2026/player-portraits.js';
-const europe = CAREER_LEAGUES.filter(league => !careerCalendarYearLeague(league.id)).flatMap(league => league.teams.flatMap(team => team.jogadores));
+const europe = CAREER_LEAGUES.filter(league => ['bundesliga', 'premier', 'laliga', 'seriea'].includes(league.id)).flatMap(league => league.teams.flatMap(team => team.jogadores));
 const brazil = CAREER_LEAGUES.find(league => league.id === 'brasileirao').teams;
 
 test('European portraits come exclusively from the official FC 27 card component', () => {
