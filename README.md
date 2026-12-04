@@ -2,13 +2,19 @@
 
 <p align="center"><strong><a href="https://indraa-x.github.io/ScoreFut/#career">Começar uma carreira ↗</a>　 ·　 <a href="https://indraa-x.github.io/ScoreFut/">Jogar o simulador ↗</a></strong></p>
 
+**ScoreFut** é um jogo de futebol para navegador. Você pode assumir um clube e seguir por várias temporadas ou montar um time com craques de diferentes épocas para disputar uma copa. Dá para jogar no celular e no PC, sem cadastro.
+
 ## Modo carreira
 
-Assuma um clube do Brasil, Argentina, Inglaterra, Espanha, Itália ou Alemanha. Monte a escalação, treine o elenco e negocie reforços. A classificação da liga pode levar seu time à Champions, Europa League, Libertadores ou Sul-Americana.
+Escolha um clube entre as seis ligas disponíveis, no Brasil, na Argentina, na Inglaterra, na Espanha, na Itália ou na Alemanha. Defina os titulares e a tática, treine o elenco e negocie reforços. Para vender um jogador, coloque-o no mercado e avalie as propostas que chegarem.
+
+Acompanhe os placares no calendário e veja como cada rodada mexe com a classificação e a artilharia. Conforme a campanha, seu clube pode disputar a **Champions League**, a **Europa League**, a **Libertadores** ou a **Sul-Americana** junto da liga nacional. Você pode guardar até três campanhas no navegador.
 
 ## Simulador
 
-Monte seu onze com craques de várias gerações e dispute a Copa do Mundo, a Copa do Brasil ou a Champions. No desafio com amigos, até quatro pessoas jogam no mesmo aparelho.
+Sorteie equipes e épocas, escolha um jogador de cada vez e monte seu onze. Dá para reunir craques de gerações diferentes para disputar a **Copa do Mundo**, a **Copa do Brasil** ou a **Champions League**.
+
+Acompanhe a partida no campo animado ou simule direto até o apito final. No **Desafio com amigos**, duas ou quatro pessoas montam seus times no mesmo aparelho e disputam o mata-mata.
 
 <details>
 <summary>Ver as comemorações das seis ligas</summary>
