@@ -31,7 +31,6 @@ test('season scorer counts domestic goals only and excludes Champions and other 
   assert.equal(careerSeasonScorers({...career, champions: null, results: [[{home: CAREER_TEAM, away: 'rival', homeGoals: 1, awayGoals: 0}]]}).incomplete, true);
 });
 
-const awaitingTrophy = new Set(['ligue1', 'eredivisie', 'portugal', 'uruguai']);
 for (const league of CAREER_LEAGUES) {
   test(`end-of-season award shows the ${league.id} champion and keeps the next season action below awards`, () => {
     const club = league.teams.find(team => team.jogadores.some(player => player.portraitUrl)) ?? league.teams[0];
@@ -42,7 +41,7 @@ for (const league of CAREER_LEAGUES) {
         scorers: [{name: scorer.nome, playerId: scorer.id, goals: 2, team: 'home'}]}]]};
     const html = renderCareer(career, 'overview', ui);
     assert.match(html, /É campeão!/);
-    if (awaitingTrophy.has(league.id)) {
+    if (league.id === 'uruguai') {
       assert.doesNotMatch(html, /career-season-trophy/);
       assert.match(html, /career-season-club/);
     } else {

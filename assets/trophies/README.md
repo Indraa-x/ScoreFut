@@ -9,6 +9,9 @@ Transparent PNG assets used by the end-of-season screen.
 | laliga.png | LaLiga | Original illustration made with the built-in image tool, using the supplied trophy sheet as a visual reference. |
 | seriea.png | Serie A | Original illustration made with the built-in image tool, using the supplied trophy sheet as a visual reference. |
 | brasileirao.png | Brasileirão | User-supplied artwork, preserved pixel for pixel inside the trophy. Only the connected exterior white background was made transparent; no generative editing. |
+| ligue1.png | Ligue 1 | Lower-left trophy from the artwork supplied by Indraa. Adobe Stock preview 620427381. |
+| eredivisie.png | Eredivisie | Transparent artwork supplied by Indraa. |
+| portugal.png | Liga Portugal | Transparent artwork supplied by Indraa, resized for the game. |
 
 ## Generation prompt set
 

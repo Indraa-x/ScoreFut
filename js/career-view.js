@@ -412,6 +412,9 @@ const SEASON_TROPHIES = {
   brasileirao: 'assets/trophies/brasileirao.png',
   argentina: 'assets/trophies/argentina.png',
   seriea: 'assets/trophies/seriea.png',
+  ligue1: 'assets/trophies/ligue1.png',
+  eredivisie: 'assets/trophies/eredivisie.png',
+  portugal: 'assets/trophies/portugal.png',
 };
 
 function careerChampionBackdrop(career, ui) {
