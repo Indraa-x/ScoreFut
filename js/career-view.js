@@ -181,9 +181,11 @@ function pitch(career, ui, picks) {
 }
 
 function scorerPlayer(career, {name, clubId, playerId}) {
-  const matches = player => player.nome === name && (!playerId || player.id === playerId);
+  const matches = player => playerId ? player.id === playerId : player.nome === name;
   const roster = careerClub(career, clubId).jogadores ?? [];
-  const ownPlayer = clubId === CAREER_TEAM ? career.roster.find(matches) : null;
+  const ownPlayer = clubId === CAREER_TEAM
+    ? career.roster.find(matches) ?? career.transferDeals?.find(deal => deal.player && matches(deal.player))?.player
+    : null;
   const clubPlayer = ownPlayer ?? roster.find(matches);
   if (clubPlayer || !playerId) return clubPlayer;
 
@@ -470,7 +472,7 @@ function seasonEnd(career, ui, position, message, earnedChampions) {
     ${leaders.length ? `<div class="career-season-scorers">
       <span class="career-season-label">${leaders.length > 1 ? 'Artilheiros do time' : 'Artilheiro do time'}</span>
       <div class="career-season-leaders">${leaders.map(leader => `<div class="career-season-scorer">
-        ${rosterPortrait(scorerPlayer(career, leader), ui)}
+        ${rosterPortrait(scorerPlayer(career, leader), ui, 'eager')}
         <div><strong>${esc(leader.name)}</strong><span>${leader.goals} gols</span></div>
       </div>`).join('')}</div>
     </div>` : '<p class="career-season-empty">Nenhum gol registrado nesta temporada.</p>'}
@@ -540,15 +542,15 @@ function playerToken(player, crest, className, portrait = '') {
   return `<span class="${className}" role="img" aria-label="${player.ovr} OVR">${crest}${portrait}<strong>${player.ovr}</strong></span>`;
 }
 
-function playerPortrait(player, className, size) {
+function playerPortrait(player, className, size, loading = 'lazy') {
   const portrait = careerPortraitUrl(player);
-  return portrait ? `<img class="${className}" data-career-portrait src="${esc(portrait)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async" referrerpolicy="no-referrer" draggable="false">` : '';
+  return portrait ? `<img class="${className}" data-career-portrait src="${esc(portrait)}" alt="" width="${size}" height="${size}" loading="${loading}" decoding="async" referrerpolicy="no-referrer" draggable="false">` : '';
 }
 
-function rosterPortrait(player, ui) {
+function rosterPortrait(player, ui, loading) {
   return `<span class="career-roster-avatar" aria-hidden="true">
     ${ui.icon('users')}
-    ${player ? playerPortrait(player, 'career-roster-photo', 44) : ''}
+    ${player ? playerPortrait(player, 'career-roster-photo', 44, loading) : ''}
   </span>`;
 }
 
