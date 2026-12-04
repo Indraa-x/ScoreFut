@@ -169,10 +169,10 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
     const penaltyReplay = live.penaltyReplay;
     if (career.matchSpeed === live.matchSpeed && replay.minute === minute &&
         replay.penaltyReplay?.revealed === penaltyReplay?.revealed && !matchHasEnded(live, match)) return;
-    save(commitCareerChampionsMatch({
+    save(migrateCareerCalendar(commitCareerChampionsMatch({
       ...career, matchSpeed: live.matchSpeed,
       champions: {...champions, replay: {...replay, minute, penaltyReplay}},
-    }));
+    })));
   }
   function saveReplay(showError = false) {
     const match = currentMatch(live);
@@ -257,7 +257,8 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
     if (tab !== 'standings' || !modal || modal.open) return;
     const career = read();
     if (!career.champions) return;
-    const html = renderCareerChampionsTie(career, id, ui);
+    const archive = championsView.standingsCompetition === 'libertadores-archive' && career.libertadoresArchive;
+    const html = renderCareerChampionsTie(archive ? {...career, champions: archive} : career, id, ui);
     if (!html) return;
     modal.querySelector('#modal-content').innerHTML = html;
     modal.showModal();
@@ -853,7 +854,7 @@ export function initCareer({app, modal, navigate, render, storage, toast, ui,
       'career-play': startMatch,
       'career-champions-play': startChampionsMatch,
       'career-champions-view': value => updateChampionsView('championsView', value),
-      'career-standings-competition': value => updateChampionsView('standingsCompetition', value === 'champions' ? 'champions' : 'league'),
+      'career-standings-competition': value => updateChampionsView('standingsCompetition', value),
       'career-champions-group': value => updateChampionsView('championsGroupId', value),
       'career-champions-round': value => updateChampionsView('championsRound', value),
       'career-champions-table-detail': () => updateChampionsView('championsTableDetailed', !championsView.championsTableDetailed),

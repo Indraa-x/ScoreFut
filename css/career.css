@@ -2238,11 +2238,11 @@ img:is([src*="/libertadores-trophy.png"],[src*="/sudamericana.png"]) {
 [data-continental="libertadores"] .career-vertical-lines .is-winning { stroke: #d6aa59; }
 
 .career-competition-brand[data-league="sudamericana"] {
-  --league-gradient-light: linear-gradient(100deg,#49586a,#87651a);
-  --league-gradient-dark: linear-gradient(100deg,#edf4ff,#f3cf73);
+  --league-gradient-light: linear-gradient(100deg,#245ba4,#525e6e);
+  --league-gradient-dark: linear-gradient(100deg,#79afff,#e5e9ef);
 }
 :is(.career-competition-switch,.career-calendar) [data-competition="sudamericana"] {
-  --switch-a:#536174; --switch-b:#ac853a; --switch-edge:#c4d0dd;
+  --switch-a:#326fc5; --switch-b:#a5b2c3; --switch-edge:#a7c3ec;
 }
 .career-sula-playoff-row > :first-child { box-shadow:inset 3px 0 light-dark(#62758b,#a7bbce); }
 .career-sula-playoffs { margin-bottom:16px; }
