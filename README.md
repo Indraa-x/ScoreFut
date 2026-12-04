@@ -1,71 +1,47 @@
-<p align="center">
-  <img src="docs/assets/manager-cover.svg" alt="ScoreFut — Seu clube. Sua era. Modo Manager com cinco ligas, oito formações e Champions League durante a temporada." width="100%">
-</p>
+<p align="center"><a href="https://indraa-x.github.io/ScoreFut/#career"><img src="docs/assets/manager-cover.svg" width="100%" alt="ScoreFut. Modo Manager com seis ligas e quatro copas continentais. Abrir carreira."></a></p>
+
+<p align="center"><strong><a href="https://indraa-x.github.io/ScoreFut/#career">Iniciar carreira ↗</a>　 ·　 <a href="https://indraa-x.github.io/ScoreFut/">Jogar o simulador ↗</a></strong></p>
+
+# ScoreFut
+
+Escolha quem veste a 9, negocie a saída de um titular e acompanhe rodada a rodada a briga por uma vaga continental. O **ScoreFut** tem dois jeitos de jogar no navegador. No **Manager**, você comanda o mesmo clube por várias temporadas. No **simulador**, monta um onze com jogadores de diferentes épocas e disputa uma copa.
+
+**Celular e computador · Até três carreiras salvas no navegador · Sem cadastro**
+
+## Uma temporada no comando
+
+| No calendário | No vestiário | No mercado |
+| --- | --- | --- |
+| Avance dia a dia. Escudos e placares mostram quem vem pela frente e como terminou cada jogo. | Arraste os jogadores no campo, ajuste a formação e escolha entre quatro estilos de jogo. | Coloque um jogador à venda, compare propostas de clubes e decida qual aceitar. |
+| **Na classificação** acompanhe pontos, artilheiros e vagas nas copas. | **Em Meu clube** treine jovens, recupere lesionados e acompanhe a evolução do overall. | **Nas negociações** o valor do jogador acompanha a evolução ou a queda do overall. |
+
+## O caminho até a taça
 
 <p align="center">
-  <a href="https://indraa-x.github.io/ScoreFut/"><img src="https://img.shields.io/badge/JOGAR_AGORA-19764e?style=for-the-badge&amp;logo=googlechrome&amp;logoColor=white" alt="Jogar ScoreFut"></a>
-  <a href="https://indraa-x.github.io/ScoreFut/#career"><img src="https://img.shields.io/badge/MODO_MANAGER-0f251b?style=for-the-badge&amp;logoColor=98f4bd" alt="Abrir modo Manager"></a>
-  <a href="https://github.com/Indraa-x/ScoreFut/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Indraa-x/ScoreFut/ci.yml?branch=main&amp;style=for-the-badge&amp;label=TESTES&amp;color=19764e" alt="Status dos testes"></a>
+  <img src="assets/competitions/champions-trophy.png" height="84" alt="Champions League">&nbsp;
+  <img src="assets/competitions/europa-league-trophy.png" height="84" alt="Europa League">&nbsp;
+  <img src="assets/competitions/libertadores-trophy.png" height="84" alt="Libertadores">&nbsp;
+  <img src="assets/competitions/sudamericana-trophy.png" height="84" alt="Sul-Americana">
 </p>
 
-<p align="center">
-  <a href="#assuma-o-comando">Manager</a> &nbsp; / &nbsp;
-  <a href="#craques-de-outras-gerações">Elencos históricos</a> &nbsp; / &nbsp;
-  <a href="#o-jogo-em-movimento">Partidas</a> &nbsp; / &nbsp;
-  <a href="#rode-localmente">Rodar localmente</a>
-</p>
+As copas entram no calendário durante a temporada. Sua posição final na liga define qual competição você disputa na edição seguinte.
 
-# Futebol para montar. Uma carreira para construir.
+| Ligas da carreira | Temporada inicial | Vagas continentais no ScoreFut |
+| --- | --- | --- |
+| **Bundesliga · Premier League · LaLiga · Serie A** | 26/27 | **1º–4º** Champions League · **5º–7º** Europa League |
+| **Brasileirão** | 2026 | **1º–5º** Libertadores · **6º–11º** Sul-Americana |
+| **Campeonato Argentino** | 2026 | **1º–8º** Libertadores · **9º–14º** Sul-Americana |
 
-O **ScoreFut** é um jogo de futebol para navegador criado por **[Indraa](https://github.com/Indraa-x)**. Assuma um clube no **modo Manager** ou combine jogadores de outras gerações para disputar as copas. Escalação, mercado e escolhas táticas dão forma à sua campanha.
+O título também vale vaga. Ganhar a **Champions** ou a **Europa League** garante a próxima Champions. Ganhar a **Libertadores** ou a **Sul-Americana** garante a próxima Libertadores. O terceiro colocado de cada grupo da Libertadores ainda disputa os playoffs da Sul-Americana naquela temporada.
 
-**No celular e no PC · Temas claro e escuro · Progresso salvo no navegador · Sem cadastro**
+<details>
+<summary><strong>Ver a festa dos campeões das seis ligas</strong></summary>
 
-## Assuma o comando
+Cada conquista leva as cores do clube, a taça da liga e o artilheiro da campanha.
 
-Escolha uma liga, assuma seu clube e construa a temporada dentro e fora do campo.
+![Seis telas de campeão do modo Manager, com troféu, clube, temporada e retrato do artilheiro](docs/assets/campeoes-da-carreira.jpg)
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>⚽ Seu time no campinho</h3>
-      <p>Arraste jogadores entre titulares e reservas, escolha uma das oito formações e defina seu estilo de jogo.</p>
-      <p><strong>Equilibrado · Ofensivo · Defensivo · Contra-ataque</strong></p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>↔ Um elenco em construção</h3>
-      <p>Busque reforços, venda jogadores e administre o orçamento em euros nas ligas europeias ou em reais no Brasileirão. Compare rostos, posições, OVRs e valores de compra.</p>
-      <p><strong>Mercado · Transferências · Finanças</strong></p>
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <h3>📊 Sua história no clube</h3>
-      <p>Acompanhe os jogos e gols da temporada e reúna os títulos conquistados ao longo da sua carreira.</p>
-      <p><strong>Estatísticas · Temporadas · Galeria de títulos</strong></p>
-    </td>
-    <td valign="top">
-      <h3>🏆 Uma temporada na Europa</h3>
-      <p>Os jogos da Champions se intercalam com a liga nacional no painel Próxima partida. Acompanhe os grupos e o caminho das oitavas à final.</p>
-      <p><strong>Ida e volta · Final única</strong></p>
-    </td>
-  </tr>
-</table>
-
-### Cinco ligas. Qual é o seu clube?
-
-| 🇩🇪 Alemanha | 🏴 Inglaterra | 🇪🇸 Espanha | 🇧🇷 Brasil | 🇮🇹 Itália |
-| :---: | :---: | :---: | :---: | :---: |
-| **Bundesliga** | **Premier League** | **LaLiga** | **Brasileirão** | **Serie A** |
-| 18 clubes | 20 clubes | 20 clubes | 20 clubes | 20 clubes |
-
-Os elencos europeus usam a temporada **2026/27**, e o Brasileirão usa **2026**. Os clubes elegíveis já começam a primeira temporada com a Champions. Nas edições seguintes, o **G4 de cada liga europeia** define as vagas.
-
-A classificação acompanha os resultados das partidas, com pontos, vitórias, empates, derrotas, saldo de gols e artilheiros com foto. As zonas de Champions, repescagem e rebaixamento aparecem destacadas na tabela.
-
-<p align="center">
-  <a href="https://indraa-x.github.io/ScoreFut/#career"><strong>Assumir um clube →</strong></a>
-</p>
+</details>
 
 ## Craques de outras gerações
 

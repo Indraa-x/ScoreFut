@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="540" viewBox="0 0 1280 540" role="img" aria-labelledby="title desc">
 <title id="title">ScoreFut — Seu clube. Sua era.</title>
-<desc id="desc">Capa do ScoreFut em verde e preto, com um campo tático, onze jogadores e destaque para o modo Manager, cinco ligas e oito formações.</desc>
+<desc id="desc">Capa do ScoreFut em verde e preto, com um campo tático, onze jogadores e destaque para o modo Manager, seis ligas e oito formações.</desc>
 <defs>
   <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#172c24"/><stop offset=".6" stop-color="#0a1712"/><stop offset="1" stop-color="#10271d"/></linearGradient>
   <linearGradient id="accent"><stop stop-color="#98f4bd"/><stop offset="1" stop-color="#58d7b4"/></linearGradient>
@@ -44,13 +44,13 @@
   <text x="77" y="152" fill="#8de4b2" font-size="11" font-weight="700" letter-spacing="1.7">MODO MANAGER</text>
   <text x="55" y="246" fill="#f0f7f2" font-size="78" font-weight="800" letter-spacing="-4">Seu clube.</text>
   <text x="55" y="326" fill="url(#accent)" font-size="78" font-weight="800" letter-spacing="-4">Sua era.</text>
-  <text x="60" y="369" fill="#b3c8bc" font-size="19">Monte o time. Comande a temporada. Dispute a Europa.</text>
+  <text x="60" y="369" fill="#b3c8bc" font-size="19">Da primeira escalação à final continental.</text>
   <path d="M60 418h574" stroke="#365345"/>
   <g fill="#e6f3eb" font-size="20" font-weight="700">
-    <text x="60" y="457">5 ligas</text><text x="260" y="457">8 formações</text><text x="475" y="457">Seu legado</text>
+    <text x="60" y="457">6 ligas</text><text x="260" y="457">8 formações</text><text x="475" y="457">4 copas</text>
   </g>
   <g fill="#829e8e" font-size="12">
-    <text x="60" y="480">Clubes da temporada</text><text x="260" y="480">Escolhas no campinho</text><text x="475" y="480">Carreira no navegador</text>
+    <text x="60" y="480">Clubes da temporada</text><text x="260" y="480">Escolhas no campinho</text><text x="475" y="480">Torneios continentais</text>
   </g>
 </g>
 <g transform="translate(790 68) rotate(5 175 195)">
@@ -78,8 +78,8 @@
 <g font-family="Inter,Segoe UI,Arial,sans-serif">
   <rect x="732" y="427" width="440" height="61" rx="12" fill="#192e24" stroke="#49644f"/>
   <circle cx="757" cy="457" r="4" fill="#80edaa"/>
-  <text x="773" y="453" fill="#e4f4e9" font-size="13" font-weight="700">Liga nacional + Champions League</text>
-  <text x="773" y="474" fill="#9ab8a6" font-size="12">Duas competições. A mesma temporada.</text>
+  <text x="773" y="453" fill="#e4f4e9" font-size="13" font-weight="700">Calendário da carreira</text>
+  <text x="773" y="474" fill="#9ab8a6" font-size="12">Liga e copa continental na mesma temporada.</text>
 </g>
 </g>
 <rect x=".5" y=".5" width="1279" height="539" rx="19.5" fill="none" stroke="#395141"/>
