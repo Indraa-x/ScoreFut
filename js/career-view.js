@@ -475,11 +475,11 @@ function seasonEnd(career, ui, position, message, earnedChampions) {
       </div>`).join('')}</div>
     </div>` : '<p class="career-season-empty">Nenhum gol registrado nesta temporada.</p>'}
     ${incomplete ? '<small class="career-season-note">Algumas partidas antigas não têm os autores dos gols registrados.</small>' : ''}
-    <footer class="career-season-footer">
+    <div class="career-season-footer">
       ${titleBerth ? `<p>O título da ${continentalLabel(titleBerth)} garantiu vaga na fase de grupos da próxima ${careerHasChampions(career) ? 'Champions League' : 'Libertadores'}.</p>`
         : earnedChampions ? `<p>Seu clube garantiu vaga na próxima ${earnedChampions}.</p>` : ''}
       ${button('Iniciar próxima temporada', 'career-next-season', String(career.season), true)}
-    </footer>
+    </div>
   </section>`;
 }
 
