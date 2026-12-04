@@ -1,5 +1,9 @@
 /** New releases go first; published entries stay in the history. */
 export const RELEASE_HISTORY=Object.freeze([
+ {version:'0.28',date:'03/12/2026',title:'Libertadores na Carreira',changes:[
+  {icon:'trophy',title:'Da fase de grupos à final',detail:'Dispute a Libertadores no calendário da Carreira, com oito grupos, oitavas, quartas, semifinais e final em jogo único.'},
+  {icon:'chart',title:'Vagas pela classificação',detail:'Os cinco primeiros do Brasileirão e os oito primeiros da Liga Argentina vão à edição seguinte.'},
+ ]},
  {version:'0.27',date:'03/12/2026',title:'Liga Argentina na Carreira',changes:[
   {icon:'field',title:'30 clubes argentinos',detail:'Escolha seu clube com os escudos e elencos de 2026. Os jogadores também aparecem no Mercado.'},
   {icon:'shield',title:'Calendário e taça da temporada',detail:'Dispute as 32 rodadas de Apertura e Clausura na tabela anual. O campeão levanta a taça da Liga Argentina.'},

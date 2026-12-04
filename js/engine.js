@@ -711,14 +711,19 @@ function groupFixtures(groups, balancedHome = false) {
   }))));
 }
 
-export function createCareerChampionsTournament(teams, groupIds, userTeamId, seed) {
+export function createCareerChampionsTournament(teams, groupIds, userTeamId, seed, competition = 'champions') {
   const groups = groupIds.map((teamIds, index) => {
     const id = String.fromCharCode(65 + index);
     return {id, name: `Grupo ${id}`, teamIds, standings: []};
   });
+  const matches = groupFixtures(groups, true);
+  if (competition === 'libertadores') matches.push(...matches.map(match => ({
+    ...match, id:match.id+'-return', round:match.round+3,
+    stageLabel:`Grupo ${match.groupId} · rodada ${match.round+3}`, homeId:match.awayId, awayId:match.homeId,
+  })));
   const tournament = {
     mode: 'champions', seed: hashSeed(seed), rngState: mulberry32(seed).getState(), settings: {...SIMULATION_SETTINGS},
-    userTeamId, teams, groups, matches: groupFixtures(groups, true), bracket: [], progressRound: 0, userMatches: [],
+    userTeamId, teams, groups, matches, ...(competition === 'libertadores' && {competition,groupRounds:6}), bracket: [], progressRound: 0, userMatches: [],
     championId: null, complete: false, knockoutFormat: 'two-legged', cupStages: [...KNOCKOUT_STAGES], careerGroupSeeds: true, independentFixtures: true,
   };
   tournament.groups = standingsFor(tournament);
@@ -910,7 +915,7 @@ function playCupRound(tournament, changesForMatch) {
       : null;
     const matchRng = next.independentFixtures ? mulberry32(hashSeed(`${next.seed}:${match.id}`)) : rng;
     match.result = simulateMatch(home, away, matchRng, {knockout:match.stage === 'final',
-      extraTimeAllowed:match.stage === 'final' || match.leg === 2,
+      extraTimeAllowed:match.stage === 'final' || match.leg === 2 && next.competition !== 'libertadores',
       stoppageTimeAllowed:true, extraTimeTrigger:aggregateDrawNeedsExtraTime, neutral:!!match.neutral,mode:next.mode,settings:next.settings,matchChanges:changesForMatch(match)});
     if (match.stage === 'final') {
       tie.winnerId = match.result.winnerId;
@@ -964,6 +969,33 @@ function createLeague(user, eligible, rng, seed, settings, opponentTeam) {
   return tournament;
 }
 
+function libertadoresGroupOrder(rows, matches, seed) {
+  const byId=new Map(rows.map(row=>[row.teamId,row]));
+  const stats=new Map(rows.map(row=>[row.teamId,{points:0,difference:0,goals:0,red:0,yellow:0}]));
+  for(const {homeId,awayId,result} of matches){
+    if(!result)continue;
+    const home=stats.get(homeId),away=stats.get(awayId);
+    const diff=result.homeGoals-result.awayGoals;
+    if(byId.get(homeId).points===byId.get(awayId).points){
+      home.points+=diff>0?3:diff===0?1:0;
+      away.points+=diff<0?3:diff===0?1:0;
+      home.difference+=diff;
+      away.difference-=diff;
+      home.goals+=result.homeGoals;
+      away.goals+=result.awayGoals;
+    }
+    for(const event of result.events ?? result.incidents ?? []){
+      if(event.type==='red'||event.type==='yellow')(event.team==='home'?home:away)[event.type]++;
+    }
+  }
+  return rows.sort((a,b)=>{
+    const x=stats.get(a.teamId),y=stats.get(b.teamId);
+    return b.points-a.points || y.points-x.points || y.difference-x.difference || y.goals-x.goals
+      || b.goalDifference-a.goalDifference || b.goalsFor-a.goalsFor || x.red-y.red || x.yellow-y.yellow
+      || hashSeed(`${seed}:${a.teamId}`)-hashSeed(`${seed}:${b.teamId}`);
+  });
+}
+
 function standingsFor(tournament) {
   const groups = tournament.groups.map(group => {
     const rows = group.teamIds.map(teamId => ({ teamId, id: teamId, name: tournament.teams.find(team => team.id === teamId)?.name, played: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, goalDifference: 0, points: 0, qualified: false }));
@@ -983,9 +1015,11 @@ function standingsFor(tournament) {
     });
     // After points, goal difference, and goals scored, seeded drawing of lots
     // breaks a perfect tie. Club spelling and editorial strength give no edge.
-    if(tournament.mode==='world-cup')rows.splice(0,rows.length,...worldCupGroupOrder(rows,tournament.matches.filter(match=>match.groupId===group.id),id=>hashSeed(`${tournament.seed}:${id}`)));
+    if(tournament.competition==='libertadores')
+      libertadoresGroupOrder(rows,tournament.matches.filter(match=>match.groupId===group.id),tournament.seed);
+    else if(tournament.mode==='world-cup')rows.splice(0,rows.length,...worldCupGroupOrder(rows,tournament.matches.filter(match=>match.groupId===group.id),id=>hashSeed(`${tournament.seed}:${id}`)));
     else rows.sort((a, b) => b.points - a.points || (tournament.mode==='brasileirao'?b.wins-a.wins:0) || b.goalDifference - a.goalDifference || b.goalsFor - a.goalsFor || hashSeed(`${tournament.seed}:${a.teamId}`) - hashSeed(`${tournament.seed}:${b.teamId}`));
-    if (tournament.mode!=='brasileirao' && rows.every(row => row.played === group.teamIds.length-1)) rows.forEach((row, index) => { row.qualified = index < (tournament.careerGroupSeeds ? 4 : 2); });
+    if (tournament.mode!=='brasileirao' && rows.every(row => row.played === (tournament.groupRounds ?? group.teamIds.length-1))) rows.forEach((row, index) => { row.qualified = index < (tournament.careerGroupSeeds && tournament.competition !== 'libertadores' ? 4 : 2); });
     return { ...group, standings: rows };
   });
   return groups;
@@ -1015,7 +1049,7 @@ function campaignFor(tournament) {
     });
   });
   const group = tournament.groups.find(group => group.teamIds.includes(tournament.userTeamId));
-  if (!league && group && group.standings.every(row => row.played === group.teamIds.length-1) && !group.standings.find(row => row.teamId === tournament.userTeamId).qualified) campaign.eliminated = true;
+  if (!league && group && group.standings.every(row => row.played === (tournament.groupRounds ?? group.teamIds.length-1)) && !group.standings.find(row => row.teamId === tournament.userTeamId).qualified) campaign.eliminated = true;
   campaign.topScorer = [...scorers.values()].sort((a, b) => b.goals - a.goals || a.nome.localeCompare(b.nome))[0] || null;
   campaign.stageLabel = STAGE_LABELS[campaign.stage];
   if (twoLegged) {
@@ -1029,6 +1063,13 @@ function campaignFor(tournament) {
 
 function appendCareerRound16(tournament) {
   const rng = mulberry32(tournament.rngState);
+  if(tournament.competition === 'libertadores'){
+    const winners=shuffle(tournament.groups.map(group=>group.standings[0].teamId),rng);
+    const runners=shuffle(tournament.groups.map(group=>group.standings[1].teamId),rng);
+    appendCupStage(tournament,'round16',[],rng,0,winners.map((winner,index)=>[runners[index],winner]));
+    tournament.rngState=rng.getState();
+    return;
+  }
   const pairs = [0, 1, 2, 3].flatMap(rank => [0, 2].map(index => {
     const first = tournament.groups[index].standings[rank].teamId;
     const second = tournament.groups[index + 1].standings[3 - rank].teamId;

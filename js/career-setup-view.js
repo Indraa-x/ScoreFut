@@ -2,6 +2,7 @@ import {assetUrl} from './asset-url.js';
 import {escapeHtml as esc} from './html.js';
 import {CAREER_LEAGUES, careerLeague, careerSeasonLabel, careerSeasonTeam} from '../data/career-leagues.js';
 import {careerPortraitUrl} from '../data/career-2026/player-portraits.js';
+import {startsInLibertadores} from '../data/career-2026/libertadores.js';
 import {startsInChampions} from '../data/career-2026/champions-qualifiers.js';
 
 export const CAREER_SAVE_LIMIT = 3;
@@ -35,7 +36,7 @@ function clubPreview(league, selected, hasSave, ui, state) {
     <div class="career-club-preview-brand">${seasonCrest(league,selected.crestIndex)}<span>${esc(league.name)}</span><h3>${esc(selected.nome)}</h3></div>
     <dl class="career-club-preview-stats"><div><dt>OVR médio</dt><dd>${average(selected)}</dd></div><div><dt>Jogadores</dt><dd>${selected.jogadores.length}</dd></div></dl>
     <div class="career-club-preview-stars"><h4>Destaques do elenco</h4>${stars.map(player=>{const photo=careerPortraitUrl(player);return `<div><span class="career-setup-player-photo">${ui.icon('users')}${photo ? `<img src="${esc(photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" decoding="async">` : ''}</span><span><strong>${esc(player.nome)}</strong><small>${esc(player.tags.join(' / '))}</small></span><b>${player.ovr}</b></div>`;}).join('')}</div>
-    <p class="career-club-preview-competition">${ui.icon(startsInChampions(selected.id)?'trophy':'calendar')}${startsInChampions(selected.id)?'Liga nacional + Champions':'Liga nacional'}</p>
+    <p class="career-club-preview-competition">${ui.icon(startsInChampions(selected.id)||startsInLibertadores(selected.id)?'trophy':'calendar')}${startsInChampions(selected.id)?'Liga nacional + Champions':startsInLibertadores(selected.id)?'Liga nacional + Libertadores':'Liga nacional'}</p>
     <button class="btn btn-primary" type="button" data-action="career-create"${state.full&&!hasSave?' disabled':''}>${hasSave?'Continuar campanha':state.full?'Limite de campanhas':'Iniciar campanha'}${ui.icon('arrow')}</button>
     ${state.full&&!hasSave?'<p class="career-club-catalog-note">Exclua uma campanha salva para iniciar outra.</p>':''}
   </aside>`;
@@ -44,7 +45,7 @@ function clubPreview(league, selected, hasSave, ui, state) {
 export function renderCareerClubChoices(league,selected,ui,search='') {
   const teams=league.teams.filter(team=>normalize(team.nome).includes(normalize(search)));
   return {count:teams.length,html:teams.map(team=>`<button class="career-club-tile" type="button" data-action="career-select-club" data-value="${team.id}" aria-pressed="${team===selected}" style="${clubStyle(team)}">
-        <span class="career-club-tile-top"><span class="career-club-tile-rating" title="Média de OVR do elenco">${average(team)}<small>OVR</small></span>${team===selected?ui.icon('check'):startsInChampions(team.id)?'<span class="career-club-champions" title="Champions na 1ª temporada" aria-label="Champions na 1ª temporada">'+ui.icon('trophy')+'</span>':''}</span>
+        <span class="career-club-tile-top"><span class="career-club-tile-rating" title="Média de OVR do elenco">${average(team)}<small>OVR</small></span>${team===selected?ui.icon('check'):startsInChampions(team.id)||startsInLibertadores(team.id)?`<span class="career-club-champions" title="${startsInChampions(team.id)?'Champions':'Libertadores'} na 1ª temporada" aria-label="${startsInChampions(team.id)?'Champions':'Libertadores'} na 1ª temporada">${ui.icon('trophy')}</span>`:''}</span>
         ${seasonCrest(league,team.crestIndex)}<strong>${esc(team.nome)}</strong>
       </button>`).join('')||`<div class="career-club-search-empty">${ui.icon('search')}<p>Nenhum clube encontrado.</p><button type="button" data-action="career-setup-clear">Limpar busca</button></div>`};
 }

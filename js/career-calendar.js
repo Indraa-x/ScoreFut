@@ -1,11 +1,13 @@
 import {
-  CAREER_TEAM, CAREER_CALENDAR_VERSION, CAREER_CHAMPIONS_MATCHDAYS, careerFixtures, careerChampionsFixture, careerNextCompetition,
+  CAREER_TEAM, CAREER_CALENDAR_VERSION, CAREER_CHAMPIONS_MATCHDAYS, careerContinentalMatchdays, careerFixtures, careerChampionsFixture, careerNextCompetition,
   prepareCareerRound, commitCareerRound, prepareCareerChampionsMatch, commitCareerChampionsMatch,
   updateCareerTransferOffers,
 } from './career.js';
 
+import {LIBERTADORES_DATES} from '../data/career-2026/libertadores.js';
 import {careerLeague} from '../data/career-leagues.js';
 
+const isLibertadores = career => career.champions?.tournament.competition === 'libertadores';
 const DAY = 86400000;
 const iso = date => new Date(date).toISOString().slice(0, 10);
 export const calendarAddDays = (day, amount) => iso(Date.parse(day+'T00:00:00Z') + amount * DAY);
@@ -24,7 +26,8 @@ export function careerCalendarRange(career) {
   const last=stored?[...stored.league,...stored.champions].filter(calendarValidDay).sort().at(-1):null;
   const end=rounds ? calendarAddDays(year+'-'+rounds.at(-1)[0],4)
     : calendarAddDays(first,7*(careerFixtures(career).length-1)+4);
-  return {first,start:calendarAddDays(first,-3),end:last&&last>end?last:end};
+  const continentalEnd=isLibertadores(career)?year+'-12-03':end;
+  return {first,start:calendarAddDays(first,-3),end:[end,continentalEnd,last].filter(Boolean).sort().at(-1)};
 }
 function legacyFixtureDay(first, competition, round) {
   return calendarAddDays(first,competition==='league' ? (round-1)*7
@@ -93,11 +96,17 @@ function variedLeagueDay(anchor, preferred, earliest, deadline, lastWeekday) {
 function calendarSchedule(career) {
   const {start,first}=careerCalendarRange(career);
   const saved=career.calendar?.season===career.season?career.calendar:null;
-  if(saved?.version===CAREER_CALENDAR_VERSION && saved.schedule)return saved.schedule;
+  const libertadores=isLibertadores(career);
+  const newContinental=libertadores && saved?.competition!=='libertadores';
+  if(saved?.version===CAREER_CALENDAR_VERSION && saved.schedule && !newContinental)return saved.schedule;
 
-  const oldCampaign=saved?.version!==CAREER_CALENDAR_VERSION &&
+  const oldCampaign=(saved?.version!==CAREER_CALENDAR_VERSION || newContinental) &&
     (career.round>0 || saved?.day || careerCalendarPending(career));
-  const previous=oldCampaign?previousCalendarSchedule(career):null;
+  const previous=oldCampaign
+    ? saved?.version===CAREER_CALENDAR_VERSION && newContinental
+      ? saved.schedule ?? calendarSchedule({...career,champions:undefined,calendar:undefined,round:0,replay:null})
+      : previousCalendarSchedule(career)
+    : null;
   const rounds=careerLeague(career.leagueId)?.rounds;
   const hash=scheduleHash(career.seed+':'+career.clubId+':'+career.season);
   const pattern=[-1,1,0,2,-2,1,0,-1,2,0,1,-2];
@@ -107,12 +116,14 @@ function calendarSchedule(career) {
     fixed:previous && (index<career.round || career.replay?.season===career.season && career.replay.round===index)
       ? previous.league[index] : null,
   }));
-  if(career.champions){
+  if(career.champions && (!libertadores || career.champions.tournament.teams.some(team=>team.id===CAREER_TEAM))){
     const played=new Set(career.champions.tournament?.matches.filter(match=>match.result).map(match=>match.round));
     const active=career.champions.replay?.match?.round;
-    CAREER_CHAMPIONS_MATCHDAYS.forEach((round,index)=>{
-      entries.push({competition:'champions',index,order:round*2+1,
-        anchor:calendarAddDays(first,(round-1)*7+3+(hash+index+1)%2),
+    careerContinentalMatchdays(career).forEach((round,index)=>{
+      const activeLeague=career.replay?.season===career.season && career.replay.round===career.round;
+      const orderRound=newContinental?Math.max(round,career.round+Number(activeLeague)):round;
+      entries.push({competition:'champions',index,order:orderRound*2+1+index/20,
+        anchor:libertadores ? first.slice(0,4)+'-'+LIBERTADORES_DATES[index] : calendarAddDays(first,(round-1)*7+3+(hash+index+1)%2),
         fixed:previous && (played.has(index+1) || active===index+1) ? previous.champions[index] : null});
     });
   }
@@ -136,10 +147,11 @@ function calendarSchedule(career) {
 }
 
 export function migrateCareerCalendar(career) {
-  if(career.calendar?.season===career.season&&career.calendar.version===CAREER_CALENDAR_VERSION)return career;
+  if(career.calendar?.season===career.season&&career.calendar.version===CAREER_CALENDAR_VERSION&&
+    (!isLibertadores(career)||career.calendar.competition==='libertadores'))return career;
   const schedule=calendarSchedule(career);
   const day=career.calendar?.season===career.season&&calendarValidDay(career.calendar.day)?career.calendar.day:undefined;
-  return {...career,calendar:{season:career.season,version:CAREER_CALENDAR_VERSION,schedule,...(day?{day}:{})}};
+  return {...career,calendar:{season:career.season,version:CAREER_CALENDAR_VERSION,schedule,...(isLibertadores(career)&&{competition:'libertadores'}),...(day?{day}:{})}};
 }
 export function careerCalendarEvents(career) {
   const schedule=calendarSchedule(career);

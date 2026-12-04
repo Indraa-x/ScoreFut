@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CAREER_TEAM, createCareer, careerSale, listCareerPlayer, updateCareerTransferOffers, acceptCareerOffer,
-  rejectCareerOffer, cancelCareerListing, prepareCareerRound, commitCareerRound, careerClub, advanceCareerSeason, careerFixtures} from '../js/career.js';
+  rejectCareerOffer, cancelCareerListing, prepareCareerRound, commitCareerRound, careerClub, advanceCareerSeason} from '../js/career.js';
+import {advanceCareerCalendar, careerCalendarRange} from '../js/career-calendar.js';
 import {CAREER_LEAGUES, careerLeague} from '../data/career-leagues.js';
 import {careerMarketPage} from '../js/career-market.js';
 import {renderCareer, renderCareerOfferNotice} from '../js/career-view.js';
@@ -68,7 +69,7 @@ test('accepted offer transfers ownership, credits its exact fee once and updates
   const team = replay.tournament.teams.find(team => team.id === buyer.id);
   assert.ok([...team.lineup, ...team.reserves].some(entry => entry.player.id === player.id));
   assert.deepEqual(JSON.parse(JSON.stringify(sold)).transferDeals, sold.transferDeals);
-  const nextSeason = advanceCareerSeason({...sold, round: careerFixtures(sold).length});
+  const nextSeason = advanceCareerSeason(advanceCareerCalendar(sold, careerCalendarRange(sold).end));
   assert.deepEqual(nextSeason.transferDeals, sold.transferDeals);
   assert.ok(careerClub(nextSeason, offer.clubId).jogadores.some(p => p.id === player.id));
 });

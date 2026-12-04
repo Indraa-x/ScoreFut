@@ -51,7 +51,7 @@ test('career standings switch competitions at the top and show one consistent gr
     for (const id of group.teamIds) assert.ok(html.includes(career.champions.tournament.teams.find(team => team.id === id).name));
   }
   const brazil = createCareer(42, careerLeague('brasileirao').teams[0].id);
-  assert.doesNotMatch(renderCareer(brazil, 'standings', ui), /career-competition-switch/);
+  assert.match(renderCareer(brazil, 'standings', ui), /data-competition="libertadores"/);
 });
 
 test('the 2026/27 European top four start with domestic and Champions fixtures', () => {
@@ -60,7 +60,6 @@ test('the 2026/27 European top four start with domestic and Champions fixtures',
     premier: ['Arsenal', 'Manchester City', 'Manchester United', 'Aston Villa'],
     laliga: ['Barcelona', 'Real Madrid', 'Villarreal', 'Atlético Madrid'],
     seriea: ['Internazionale', 'Napoli', 'AS Roma', 'Como'],
-    brasileirao: [],
   };
   const field = Object.values(expected).flat().sort();
   for (const [leagueId, qualifiers] of Object.entries(expected)) {
@@ -113,8 +112,9 @@ test('the next Champions takes the actual domestic top four and four from each o
 
 test('Champions excludes Brazil and runs in the background when the European club misses the cut', () => {
   const brazil = createCareer(42, careerLeague('brasileirao').teams[0].id);
-  assert.equal(advanceCareerSeason({...brazil, round: careerFixtures(brazil).length}).champions, undefined);
-  assert.doesNotMatch(renderCareer(brazil, 'standings', ui), /career-champions-zone|data-value="champions"/);
+  assert.equal(brazil.champions.tournament.competition, 'libertadores');
+  assert.match(renderCareer(brazil, 'standings', ui), /data-competition="libertadores"/);
+  assert.doesNotMatch(renderCareer(brazil, 'standings', ui), /data-competition="champions"/);
 
   const career = {...seasonOne, results: seasonOne.results.map(round => round.map(game =>
     game.home === CAREER_TEAM ? {...game, homeGoals: 0, awayGoals: 3}

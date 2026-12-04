@@ -1606,7 +1606,7 @@ body > .career-drag-avatar {
   .career-ucl-table :is(td, th) { padding: 14px 10px; }
 }
 .career-competition-switch .career-season-crest { width: 26px; height: 26px; flex: 0 0 26px; }
-.career-competition-switch button[data-value="champions"] img, .career-ucl-heading img { filter: brightness(0) invert(.8); }
+.career-competition-switch button[data-competition="champions"] img, .career-ucl:not([data-continental="libertadores"]) .career-ucl-heading img { filter: brightness(0) invert(.8); }
 .career-ucl .career-table-team .career-season-crest { width: 36px; height: 36px; flex: 0 0 36px; }
 .career-ucl-absent { font-size: 13px; margin: 12px 0; }
 :is(.career-competition-switch,.career-calendar) [data-competition="champions"] { --switch-a: #111b58; --switch-b: #2856bc; --switch-edge: #759bff; }
@@ -1617,7 +1617,7 @@ body > .career-drag-avatar {
 :is(.career-competition-switch,.career-calendar) [data-competition="brasileirao"] { --switch-a: #24551b; --switch-b: #4f7311; --switch-edge: #c9ed5d; }
 :is(.career-competition-switch,.career-calendar) [data-competition="argentina"] { --switch-a: #006781; --switch-b: #8a620a; --switch-edge: #5ce6ff; }
 .career-competition-switch button[aria-pressed="true"] { color: var(--text); background: linear-gradient(115deg, color-mix(in srgb, var(--switch-a) 18%, var(--surface)), color-mix(in srgb, var(--switch-b) 22%, var(--surface))); border-color: color-mix(in srgb, var(--switch-edge) 50%, var(--border)); box-shadow: inset 0 1px 0 #ffffff08; }
-.career-competition-switch button[aria-pressed="true"][data-value="champions"] img { filter: brightness(0) invert(1); }
+.career-competition-switch button[aria-pressed="true"][data-competition="champions"] img { filter: brightness(0) invert(1); }
 .career-competition-switch button { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease, color .2s ease; }
 .career-competition-switch button:hover { transform: translateY(-2px); border-color: var(--switch-edge); }
 .career-competition-switch button:active { transform: translateY(0) scale(.98); }
@@ -2210,3 +2210,22 @@ html[data-theme="dark"] .career-calendar-day:is([data-competition="champions"],[
 .career-calendar-incident:is(.is-yellow,.is-red)::before { content:''; width:7px; height:10px; border-radius:1px; background:var(--gold); }
 .career-calendar-incident.is-red::before { background:var(--red); }
 .career-calendar-page .career-calendar-no-incidents { color:var(--muted); margin:10px 0 0; font-size:11px; }
+
+
+.career-competition-brand[data-league="libertadores"] {
+  --league-gradient-light: linear-gradient(100deg, #75501c, #8a5d09);
+  --league-gradient-dark: linear-gradient(100deg, #fff0ba, #d6a24b);
+}
+:is(.career-competition-switch,.career-calendar) [data-competition="libertadores"] {
+  --switch-a: #60401c;
+  --switch-b: #ac7428;
+  --switch-edge: #e8bb62;
+}
+[data-continental="libertadores"] :is(.career-champions-zone,.career-champions-divider) {
+  --zone-color: light-dark(#815711, #e5bc6e);
+  --zone-glow: #c99946;
+}
+.career-libertadores-qualified > :first-child { box-shadow: inset 3px 0 light-dark(#916321,#d6aa59); }
+.career-libertadores-award { flex: none; object-fit: contain; }
+[data-continental="libertadores"] .champions-tree-lines .is-winning,
+[data-continental="libertadores"] .career-vertical-lines .is-winning { stroke: #d6aa59; }
