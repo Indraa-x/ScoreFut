@@ -6,7 +6,7 @@ import {renderDevelopmentPanel} from './career-development-view.js';
 import {escapeHtml as esc} from './html.js';
 import {assetUrl} from './asset-url.js';
 import {championConfetti} from './celebration.js';
-import {careerClubStats} from './career.js';
+import {careerClubStats, careerWonSudamericana} from './career.js';
 import {competitionLogo} from '../data/competitions.js';
 import {renderChampionsStages, renderSudamericanaPlayoffs, renderChampionsTieDetails, championsGroup, renderVerticalChampionsBracket} from './champions-view.js';
 import {CAREER_LEAGUES, careerLeague, careerSeasonLabel} from '../data/career-leagues.js';
@@ -437,7 +437,8 @@ function seasonEnd(career, ui, position, message, earnedChampions) {
     </div>` : '<p class="career-season-empty">Nenhum gol registrado nesta temporada.</p>'}
     ${incomplete ? '<small class="career-season-note">Algumas partidas antigas não têm os autores dos gols registrados.</small>' : ''}
     <footer class="career-season-footer">
-      ${earnedChampions ? `<p>Seu clube garantiu vaga na próxima ${earnedChampions}.</p>` : ''}
+      ${careerWonSudamericana(career) ? '<p>O título da Sul-Americana garantiu vaga na fase de grupos da próxima Libertadores.</p>'
+        : earnedChampions ? `<p>Seu clube garantiu vaga na próxima ${earnedChampions}.</p>` : ''}
       ${button('Iniciar próxima temporada', 'career-next-season', String(career.season), true)}
     </footer>
   </section>`;

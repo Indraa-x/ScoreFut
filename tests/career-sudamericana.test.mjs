@@ -86,3 +86,40 @@ test('Fourth in the Libertadores does not qualify for the Sudamericana playoffs'
   assert.equal(group.standings[3].teamId, CAREER_TEAM);
   assert.equal(june.libertadoresArchive, undefined);
 });
+
+for (const [id, seed, places] of [
+  ['career26-brasileirao-20013', 5, 5],
+  ['career26-argentina-16', 3, 8],
+]) {
+  test(`Sudamericana champion enters next season's Libertadores outside the domestic places for ${id}`, () => {
+    const start = createCareer(seed, id);
+    const finished = advanceCareerCalendar(start, careerCalendarRange(start).end);
+    assert.equal(finished.champions.tournament.championId, CAREER_TEAM);
+
+    let outside = finished;
+    if (careerTable(finished).findIndex(row => row.id === CAREER_TEAM) < places) {
+      const clubs = careerTable(finished).filter(row => row.id !== CAREER_TEAM).slice(0, places);
+      outside = {...finished, results: [clubs.map(row => ({
+        home:row.id, away:CAREER_TEAM, homeGoals:1, awayGoals:0,
+      }))]};
+      const regular = advanceCareerSeason(finished);
+      assert.equal(regular.champions.tournament.groups.flatMap(group => group.teamIds)
+        .filter(id => id === CAREER_TEAM).length, 1);
+    }
+
+    const domestic = careerTable(outside);
+    assert.ok(domestic.findIndex(row => row.id === CAREER_TEAM) >= places);
+    assert.match(renderCareer(outside, 'overview', ui), /vaga na fase de grupos da próxima Libertadores/);
+    const next = advanceCareerSeason(outside);
+    const cup = next.champions.tournament;
+    const field = cup.groups.flatMap(group => group.teamIds);
+    assert.equal(next.season, outside.season + 1);
+    assert.equal(cup.competition, 'libertadores');
+    assert.equal(cup.groups.length, 8);
+    assert.ok(cup.groups.every(group => group.teamIds.length === 4));
+    assert.equal(new Set(field).size, 32);
+    assert.ok(domestic.slice(0, places).every(row => field.includes(row.id)));
+    assert.equal(field.filter(id => id === CAREER_TEAM).length, 1);
+    assert.equal(careerCalendarEvents(next).filter(event => event.continentalId === 'libertadores').length, 6);
+  });
+}
