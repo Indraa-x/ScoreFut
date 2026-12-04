@@ -45,7 +45,7 @@ const offers = CAREER_LEAGUES.flatMap(league => league.teams.flatMap(squad => sq
     id: `${squad.id}/${player.id}`,
     player, squad, league, euros, sourceUrl, valuedOn,
     price: euros ? purchasePrice(euros, player.ovr)
-      : league.id === 'argentina' ? capCareerPrice(100 * 1.27 ** (player.ovr - 55)) : null,
+      : capCareerPrice(100 * 1.27 ** (player.ovr - 55)),
     search: normalize(`${player.nome} ${squad.nome} ${league.name} ${league.season}`),
   };
 })));

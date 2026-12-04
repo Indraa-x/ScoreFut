@@ -11,7 +11,8 @@ const base = () => ({...createCareer(77, haaland.squad.id), budget: 1_000_000});
 test('all valued players appreciate with OVR and respect the ceiling in reais', () => {
   const original = structuredClone(offers);
   assert.ok(MAX_CAREER_PRICE * 1000 * CAREER_BRL_PRICE_FACTOR <= 950_000_000);
-  for (const offer of offers.filter(offer => offer.price !== null)) {
+  for (const offer of offers) {
+    assert.ok(offer.price > 0);
     const initial = offer.player.ovr;
     let last = 0;
     for (let ovr = 40; ovr <= 99; ovr++) {
@@ -37,6 +38,11 @@ test('actual OVR training updates market cards and sale valuation immediately an
   assert.ok(value > before);
   assert.equal(careerMarketPage(career, {search:'Erling Haaland'}).entries[0].price, value);
   assert.equal(careerSale(JSON.parse(JSON.stringify(career)), p.id).price, value);
+  const decline = {...career, roster: career.roster.map(player =>
+    player.id === p.id ? {...player, ovr: p.ovr - 1} : player)};
+  const reduced = careerSale(decline, p.id).price;
+  assert.ok(reduced < before);
+  assert.equal(careerMarketPage(decline, {search:'Erling Haaland'}).entries[0].price, reduced);
 });
 
 test('evolved players receive capped offers, move clubs and retain their valuation when bought back', () => {

@@ -30,7 +30,7 @@ test('the market uses only the current career leagues and pages filtered results
 
 test('buying and selling use the same capped in-game euro valuation', () => {
   const career = {...createCareer(42), budget: 2_000_000};
-  const unknown = offers.find(offer => offer.price === null);
+  const estimated = offers.find(offer => !offer.euros && offer.league.id !== 'argentina');
   assert.equal(mbappe.euros, 200_000_000);
   assert.ok(mbappe.price > 80_000);
   assert.ok(Math.max(...offers.map(offer => offer.price ?? 0)) < MAX_CAREER_PRICE);
@@ -51,7 +51,7 @@ test('buying and selling use the same capped in-game euro valuation', () => {
   assert.throws(() => signCareerPlayer(JSON.parse(JSON.stringify(signed)), mbappe.id), /já está no elenco/);
   assert.throws(() => signCareerPlayer({...career, budget: mbappe.price - 1}, mbappe.id), /Saldo insuficiente/);
   assert.throws(() => signCareerPlayer(career, 'nation-brazil-1958/pele'), /Jogador não encontrado/);
-  assert.throws(() => signCareerPlayer({...career, roster: []}, unknown.id), /sem valor de mercado confirmado/);
+  assert.equal(signCareerPlayer({...career, roster: []}, estimated.id).budget, career.budget - estimated.price);
   const roster = Array.from({length: MAX_CAREER_ROSTER}, (_, index) => ({id: `reserve-${index}`}));
   assert.throws(() => signCareerPlayer({...career, roster}, mbappe.id), /elenco está cheio/);
   assert.ok(careerMarketPage(career, {affordable: true, order: 'price'}).entries.every(
