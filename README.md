@@ -1,4 +1,4 @@
-<p align="center"><a href="https://indraa-x.github.io/ScoreFut/"><img src="docs/assets/scorefut-arquibancada.svg" width="100%" alt="ScoreFut — estádio panorâmico com uma galeria de Neymar, Cristiano Ronaldo e Messi"></a></p>
+<p align="center"><a href="https://indraa-x.github.io/ScoreFut/"><img src="docs/assets/scorefut-tacas.svg" width="100%" alt="ScoreFut — quatro taças continentais sob as luzes do estádio"></a></p>
 
 <p align="center"><strong><a href="https://indraa-x.github.io/ScoreFut/#career">Começar uma carreira ↗</a>　 ·　 <a href="https://indraa-x.github.io/ScoreFut/">Jogar o simulador ↗</a></strong></p>
 
