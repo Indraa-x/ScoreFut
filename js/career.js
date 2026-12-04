@@ -30,10 +30,10 @@ export const SUDAMERICANA_PLACES = 6;
 export const careerContinentalDates = career => careerContinental(career)==='sudamericana' ? SUDAMERICANA_DATES : LIBERTADORES_DATES;
 export const careerContinentalName = career => continentalLabel(careerContinental(career));
 const hasLibertadoresTitleBerth = competition => competition === 'libertadores' || competition === 'sudamericana';
-export const careerLibertadoresTitleBerth = career => {
+export const careerContinentalTitleBerth = career => {
   const tournament = career.champions?.tournament;
-  return tournament?.complete && tournament.championId === CAREER_TEAM && hasLibertadoresTitleBerth(tournament.competition)
-    ? tournament.competition : null;
+  return tournament?.complete && tournament.championId === CAREER_TEAM
+    ? tournament.competition ?? 'champions' : null;
 };
 export const careerContinentalPlaces = career => LIBERTADORES_PLACES[career.leagueId] ?? (careerHasChampions(career) ? CHAMPIONS_PLACES : 0);
 const championsLeagues = CAREER_LEAGUES.filter(league => !careerCalendarYearLeague(league.id));
@@ -755,9 +755,14 @@ export function migrateCareerChampions(career) {
   return {...career, champions: createChampionsEdition(career, FIRST_CHAMPIONS_FIELD, seed)};
 }
 
-function nextCareerChampions(career, domesticTable) {
+function nextCareerChampions(career, domesticTable, titleBerth) {
   const field = championsLeagues.map(league => league.id === career.leagueId
     ? domesticTable.slice(0, CHAMPIONS_PLACES).map(row => row.id) : simulatedLeagueQualifiers(career, league));
+  if (titleBerth && !field.some(ids => ids.includes(CAREER_TEAM))) {
+    const visitors = field.filter((_, index) => championsLeagues[index].id !== career.leagueId);
+    const strength = ids => matchTeam(career, ids.at(-1)).strength.overall;
+    visitors.sort((a, b) => strength(a) - strength(b))[0][CHAMPIONS_PLACES - 1] = CAREER_TEAM;
+  }
   return createChampionsEdition(career, field, hashSeed(`${career.seed}:${career.season}:champions`));
 }
 
@@ -931,7 +936,7 @@ export function advanceCareerSeason(career) {
     .map(({home, away, expulsions}) => ({home, away, expulsions}));
   if (carryover?.length) next.leagueCarryover = carryover;
   else delete next.leagueCarryover;
-  if (careerHasChampions(career)) next.champions = nextCareerChampions(career, table);
+  if (careerHasChampions(career)) next.champions = nextCareerChampions(career, table, careerContinentalTitleBerth(career) === 'champions');
   if (southAmerican(career)) {
     next.champions = nextSouthAmericanCup(next, table, position);
     next.calendar.competition = careerContinental(next);

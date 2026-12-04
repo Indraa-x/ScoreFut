@@ -125,7 +125,7 @@ test('Champions excludes Brazil and runs in the background when the European clu
   assert.ok(next.champions.tournament.championId);
   assert.equal(careerChampionsFixture(next), undefined);
   assert.equal(next.champions.tournament.bracket.at(-1).matches.length, 1);
-  assert.match(renderCareer(next, 'standings', ui, null, undefined, undefined, undefined, {standingsCompetition: 'champions'}), /ficou fora dos quatro primeiros/);
+  assert.match(renderCareer(next, 'standings', ui, null, undefined, undefined, undefined, {standingsCompetition: 'champions'}), /classificou para esta edi/);
 });
 
 test('Champions results stay private until full time and advance independently of the league', () => {
@@ -229,4 +229,22 @@ test('the Career knockout begins at the round of 16 and waits for the deciding s
   assert.match(html, /career-vertical-bracket/);
   assert.equal((html.match(/class="career-vertical-node/g) ?? []).length, 15);
   assert.match(html, /career-vertical-winner/);
+});
+
+test('the Champions titleholder returns outside the domestic top four', () => {
+  const career = {...seasonOne,
+    results: seasonOne.results.map(round => round.map(game =>
+      game.home === CAREER_TEAM ? {...game, homeGoals:0, awayGoals:3}
+        : game.away === CAREER_TEAM ? {...game, homeGoals:3, awayGoals:0} : game)),
+    champions: {...seasonOne.champions, tournament: {...seasonOne.champions.tournament, championId:CAREER_TEAM}},
+  };
+  const table = careerTable(career);
+  assert.ok(table.findIndex(row => row.id === CAREER_TEAM) >= 4);
+  assert.match(renderCareer(career, 'overview', ui), /fase de grupos da próxima Champions League/);
+  const next = advanceCareerSeason(career);
+  const ids = next.champions.tournament.groups.flatMap(group => group.teamIds);
+  assert.equal(new Set(ids).size, 16);
+  assert.ok(table.slice(0, 4).every(row => ids.includes(row.id)));
+  assert.ok(ids.includes(CAREER_TEAM));
+  assert.ok(careerChampionsFixture(next));
 });

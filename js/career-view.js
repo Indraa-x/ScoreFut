@@ -6,7 +6,7 @@ import {renderDevelopmentPanel} from './career-development-view.js';
 import {escapeHtml as esc} from './html.js';
 import {assetUrl} from './asset-url.js';
 import {championConfetti} from './celebration.js';
-import {careerClubStats, careerLibertadoresTitleBerth} from './career.js';
+import {careerClubStats, careerContinentalTitleBerth} from './career.js';
 import {competitionLogo} from '../data/competitions.js';
 import {renderChampionsStages, renderSudamericanaPlayoffs, renderChampionsTieDetails, championsGroup, renderVerticalChampionsBracket} from './champions-view.js';
 import {CAREER_LEAGUES, careerLeague, careerSeasonLabel} from '../data/career-leagues.js';
@@ -377,7 +377,7 @@ function championsStandings(career, ui, view = {}) {
   const label = careerContinentalName(career);
   return `<section class="career-card panel career-standings career-ucl" data-continental="${careerContinental(career)}">
     <header class="career-standings-header"><h2>Classificação</h2><p class="career-ucl-heading">${championsLogo(career)}${label} · ${lib ? year : `${String(year).slice(-2)}/${String(year + 1).slice(-2)}`}</p></header>
-    ${!tournament.teams.some(team => team.id === CAREER_TEAM) ? `<p class="muted career-ucl-absent">${lib ? 'Seu clube não se classificou para esta edição.' : 'Seu clube ficou fora dos quatro primeiros na temporada passada.'}</p>` : ''}
+    ${!tournament.teams.some(team => team.id === CAREER_TEAM) ? `<p class="muted career-ucl-absent">${lib ? 'Seu clube não se classificou para esta edição.' : 'Seu clube não se classificou para esta edição.'}</p>` : ''}
     <div class="career-ucl-views" role="group" aria-label="Fase da ${label}">
       <button type="button" data-action="career-champions-view" data-value="groups" aria-pressed="${!knockout}">Grupos</button>
       <button type="button" data-action="career-champions-view" data-value="knockout" aria-pressed="${knockout}">Mata-mata</button>
@@ -411,7 +411,7 @@ const SEASON_TROPHIES = {
 
 function seasonEnd(career, ui, position, message, earnedChampions) {
   const champion = position === 1;
-  const titleBerth = careerLibertadoresTitleBerth(career);
+  const titleBerth = careerContinentalTitleBerth(career);
   const edition = careerSeasonLabel(career.leagueId, career.season);
   const {players, incomplete} = careerSeasonScorers(career);
   const leaders = players.filter(player => player.goals > 0 && player.goals === players[0]?.goals);
@@ -438,7 +438,7 @@ function seasonEnd(career, ui, position, message, earnedChampions) {
     </div>` : '<p class="career-season-empty">Nenhum gol registrado nesta temporada.</p>'}
     ${incomplete ? '<small class="career-season-note">Algumas partidas antigas não têm os autores dos gols registrados.</small>' : ''}
     <footer class="career-season-footer">
-      ${titleBerth ? `<p>O título da ${continentalLabel(titleBerth)} garantiu vaga na fase de grupos da próxima Libertadores.</p>`
+      ${titleBerth ? `<p>O título da ${continentalLabel(titleBerth)} garantiu vaga na fase de grupos da próxima ${titleBerth === 'champions' ? 'Champions League' : 'Libertadores'}.</p>`
         : earnedChampions ? `<p>Seu clube garantiu vaga na próxima ${earnedChampions}.</p>` : ''}
       ${button('Iniciar próxima temporada', 'career-next-season', String(career.season), true)}
     </footer>
